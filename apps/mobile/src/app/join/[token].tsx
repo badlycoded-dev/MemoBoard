@@ -3,6 +3,7 @@ import { useMutation } from "convex/react";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { api } from "@/services/api";
+import { boardPath } from "@/services/routes";
 
 /** Opened from an invite link: joins the board with the link's role, then opens it. */
 export default function Join() {
@@ -12,7 +13,7 @@ export default function Join() {
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     join({ token })
-      .then((r: any) => router.replace((r.type === "task" ? `/task/${r.publicId}` : `/board/${r.publicId}`) as any))
+      .then((r: any) => router.replace(boardPath(r.type, r.publicId)))
       .catch((e) => setErr(String(e?.message ?? e).replace(/^.*Error:\s*/, "")));
   }, [token]);
   return (

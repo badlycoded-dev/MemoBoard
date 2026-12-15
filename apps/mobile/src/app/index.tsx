@@ -3,97 +3,36 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { Avatar } from "@/components/account/Avatar";
 import { JoinDialog } from "@/components/collab/JoinDialog";
+import { BoardCard } from "@/components/dashboard/BoardCard";
+import { CreateTiles } from "@/components/dashboard/CreateTiles";
+import { TYPE_META, typeOf } from "@/components/dashboard/meta";
+import { COLUMN_NAMES, NewTaskDialog } from "@/components/dashboard/NewTaskDialog";
+import { Chip } from "@/components/dashboard/parts";
 import { ConfirmDialog, Dialog, HoldToDelete } from "@/components/settings/shared";
 import { ActionSheet, Opt } from "@/components/tasks/ui";
 import { BoardThemeProvider } from "@/components/whiteboard/BoardTheme";
 import { api } from "@/services/api";
 import { useChangeAvatar } from "@/services/account";
 import { platformName } from "@/services/platform";
+import { BoardType, boardPath } from "@/services/routes";
 import { colors } from "@/theme/colors";
 import { TASK_THEMES } from "@/theme/taskThemes";
 
-const ACCESS: Record<number, [string, any]> = { 2: ["Private", "lock-outline"], 3: ["Link", "link-variant"], 4: ["Public", "earth"] };
-const COLUMN_NAMES: Record<number, string[]> = {
-  3: ["Ideas", "Open", "Done"],
-  4: ["Ideas", "Open", "In progress", "Done"],
-  5: ["Ideas", "Open", "In progress", "Review", "Done"],
-};
+type Scope = "all" | "mine" | "shared";
+const SCOPES: [Scope, string][] = [["all", "All"], ["mine", "Mine"], ["shared", "Shared with me"]];
 
-const Chip = ({ label, on, press, count }: { label: string; on: boolean; press: () => void; count?: number }) => (
-  <Pressable onPress={press} style={{ paddingVertical: 7, paddingHorizontal: 14, borderRadius: 18, backgroundColor: on ? colors.accent : "transparent", borderWidth: 1.5, borderColor: on ? colors.accent : colors.line }}>
-    <Text style={{ color: on ? colors.onAccent : colors.text, fontWeight: "800", fontSize: 13 }}>{label}{count !== undefined ? `  ${count}` : ""}</Text>
-  </Pressable>
-);
-const Tag = ({ icon, text, color = colors.muted }: { icon: any; text: string; color?: string }) => (
-  <View style={{ flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderColor: color, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 }}>
-    <MaterialCommunityIcons name={icon} size={12} color={color} />
-    <Text style={{ color, fontSize: 11, fontWeight: "700" }}>{text}</Text>
-  </View>
-);
-
-function BoardCard({ b, onOpen, onMenu }: { b: any; onOpen: () => void; onMenu: () => void }) {
-  const mine = b.role === "owner";
-  const [aLabel, aIcon] = ACCESS[b.access] ?? ["Private", "lock-outline"];
-  return (
-    <Pressable onPress={onOpen} style={{ backgroundColor: colors.panel, borderLeftWidth: 5, borderLeftColor: mine ? colors.accent : "#7DD3FC", padding: 14, marginBottom: 10, borderRadius: 6, flexDirection: "row", alignItems: "center", gap: 12 }}>
-      <MaterialCommunityIcons name={b.type === "task" ? "view-column-outline" : "draw"} size={26} color={colors.text} />
-      <View style={{ flex: 1, gap: 6 }}>
-        <Text numberOfLines={1} style={{ color: colors.text, fontSize: 17, fontWeight: "700" }}>{b.name}</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-          {mine ? (
-            <Tag icon={aIcon} text={aLabel} color={b.access >= 3 ? "#86EFAC" : colors.muted} />
-          ) : (
-            <>
-              <Tag icon="account-multiple-outline" text={`Shared · ${b.role}`} color="#7DD3FC" />
-              <Text style={{ color: colors.muted, fontSize: 12 }}>by {b.ownerName}</Text>
-            </>
-          )}
-          <Text style={{ color: colors.muted, fontSize: 12 }}>{new Date(b.createdAt).toLocaleDateString()}</Text>
-        </View>
-      </View>
-      <Pressable onPress={(e) => { e.stopPropagation?.(); onMenu(); }} hitSlop={10}><MaterialCommunityIcons name="dots-vertical" size={24} color={colors.text} /></Pressable>
-    </Pressable>
-  );
-}
-
-function NewTaskDialog({ visible, onClose, onCreate }: { visible: boolean; onClose: () => void; onCreate: (name: string, mode: "progress" | "multi", columns?: string[]) => void }) {
-  const [name, setName] = useState("");
-  const [mode, setMode] = useState<"progress" | "multi">("progress");
-  const [count, setCount] = useState(4);
-  return (
-    <Modal transparent animationType="fade" visible={visible} onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "#0009", justifyContent: "center", alignItems: "center", padding: 24 }}>
-        <Pressable style={{ width: "100%", maxWidth: 420, backgroundColor: colors.panel, borderRadius: 16, padding: 20, gap: 14 }}>
-          <Text style={{ color: colors.text, fontSize: 20, fontWeight: "800" }}>New task board</Text>
-          <TextInput value={name} onChangeText={setName} placeholder="Board name" placeholderTextColor={colors.muted} style={{ color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 10 }} />
-          <Text style={{ color: colors.muted }}>Mode</Text>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <Chip label="Progress" on={mode === "progress"} press={() => setMode("progress")} />
-            <Chip label="Multi-list" on={mode === "multi"} press={() => setMode("multi")} />
-          </View>
-          <Text style={{ color: colors.muted }}>
-            {mode === "progress" ? "To do / Doing / Done. Claiming and finishing move tasks along; everything is logged." : "Free columns you can add, rename, reorder and delete. Create, claim and finish tasks."}
-          </Text>
-          {mode === "multi" && (
-            <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
-              <Text style={{ color: colors.muted }}>Columns</Text>
-              {[3, 4, 5].map((n) => <Chip key={n} label={String(n)} on={count === n} press={() => setCount(n)} />)}
-            </View>
-          )}
-          <Pressable onPress={() => { onCreate(name.trim(), mode, mode === "multi" ? COLUMN_NAMES[count] : undefined); setName(""); }} style={{ backgroundColor: colors.accent, padding: 12, borderRadius: 10, alignItems: "center" }}>
-            <Text style={{ color: colors.onAccent, fontWeight: "800" }}>Create</Text>
-          </Pressable>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
+/** Splits a list into rows of `n` so cards form a grid (1 column on phones, 2–3 on wide screens). */
+const rowsOf = <T,>(list: T[], n: number) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));
 
 function DashboardBody() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const columns = width >= 1000 ? 3 : width >= 640 ? 2 : 1;
+
+  // ---- data ----
   const me: any = useQuery(api.users.me);
   const boards: any[] | undefined = useQuery(api.boards.list);
   const pending = (useQuery(api.members.myInvites) ?? []).length;
@@ -104,8 +43,9 @@ function DashboardBody() {
   const remove = useMutation(api.boards.remove);
   const leave = useMutation(api.members.remove);
 
-  const [scope, setScope] = useState<"all" | "mine" | "shared">("all");
-  const [type, setType] = useState<"all" | "whiteboard" | "task">("all");
+  // ---- ui state ----
+  const [scope, setScope] = useState<Scope>("all");
+  const [type, setType] = useState<"all" | BoardType>("all");
   const [q, setQ] = useState("");
   const [menu, setMenu] = useState<{ title?: string; options: Opt[] } | null>(null);
   const [joinOpen, setJoinOpen] = useState(false);
@@ -115,26 +55,30 @@ function DashboardBody() {
   const [del, setDel] = useState<any>(null);
   const [leaving, setLeaving] = useState<any>(null);
 
+  // ---- derived ----
   const all = boards ?? [];
   const mineCount = all.filter((b) => b.role === "owner").length;
-  const sharedCount = all.length - mineCount;
+  const counts: Record<Scope, number> = { all: all.length, mine: mineCount, shared: all.length - mineCount };
   const shown = useMemo(
     () =>
       all
         .filter((b) => scope === "all" || (scope === "mine") === (b.role === "owner"))
-        .filter((b) => type === "all" || (b.type ?? "whiteboard") === type)
+        .filter((b) => type === "all" || typeOf(b) === type)
         .filter((b) => b.name.toLowerCase().includes(q.trim().toLowerCase()))
         .sort((a, b) => b.createdAt - a.createdAt),
     [boards, scope, type, q],
   );
 
-  const open = (b: any) => router.push((b.type === "task" ? `/task/${b.publicId}` : `/board/${b.publicId}`) as any);
-  const go = (publicId: string, kind: string) => router.push((kind === "task" ? `/task/${publicId}` : `/board/${publicId}`) as any);
-  const newWhiteboard = async () => go(await create({ name: `Whiteboard ${all.filter((b) => b.type !== "task" && b.role === "owner").length + 1}`, type: "whiteboard" }), "whiteboard");
-  const newTaskBoard = async (n: string, mode: "progress" | "multi", columns?: string[]) => {
+  // ---- actions ----
+  const open = (b: any) => router.push(boardPath(b.type, b.publicId));
+  const nextName = (t: BoardType) => `${TYPE_META[t].label} ${all.filter((b) => typeOf(b) === t && b.role === "owner").length + 1}`;
+  const createSimple = async (t: "whiteboard" | "note") => router.push(boardPath(t, await create({ name: nextName(t), type: t })));
+  const createTask = async (n: string, mode: "progress" | "multi", columnNames?: string[]) => {
     setNewTask(false);
-    go(await create({ name: n || `Task board ${all.filter((b) => b.type === "task" && b.role === "owner").length + 1}`, type: "task", mode, columns }), "task");
+    router.push(boardPath("task", await create({ name: n || nextName("task"), type: "task", mode, columns: columnNames })));
   };
+  const onCreate = (t: BoardType) => (t === "task" ? setNewTask(true) : createSimple(t));
+  const saveName = async () => { if (name.trim()) await rename({ id: ren._id, name: name.trim() }).catch(() => {}); setRen(null); };
   const boardMenu = (b: any) =>
     setMenu({
       title: b.name,
@@ -152,56 +96,77 @@ function DashboardBody() {
               { label: "Leave board", icon: "exit-run", danger: true, on: () => setLeaving(b) },
             ],
     });
-  const saveName = async () => { if (name.trim()) await rename({ id: ren._id, name: name.trim() }).catch(() => {}); setRen(null); };
+
+  const iconBtn = (icon: any, on: () => void, badge = 0) => (
+    <Pressable onPress={on} hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.panel, alignItems: "center", justifyContent: "center" }}>
+      <MaterialCommunityIcons name={icon} size={22} color={colors.text} />
+      {badge > 0 && (
+        <View style={{ position: "absolute", top: -2, right: -2, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: "#F04438", alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: "#fff", fontSize: 10, fontWeight: "800" }}>{badge}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+  const outlineBtn = { flex: 1, padding: 12, borderRadius: 10, alignItems: "center", borderWidth: 1, borderColor: colors.line } as const;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 56, maxWidth: 720, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled">
-      <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 18, gap: 14 }}>
+    <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 56, paddingBottom: 60, maxWidth: 1040, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled">
+      {/* header */}
+      <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 22, gap: 10 }}>
+        <Pressable
+          hitSlop={8}
+          onPress={() => setMenu({ title: me?.email, options: [
+            { label: "Account settings", icon: "cog-outline", on: () => router.push("/settings/accounts" as any) },
+            { label: "Change photo", icon: "camera-outline", on: () => changeAvatar() },
+            { label: "Sign out", icon: "logout", danger: true, on: () => signOut() },
+          ] })}
+        >
+          <Avatar uri={me?.image} name={me?.name ?? me?.email} size={46} />
+        </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: colors.text, fontSize: 22, fontWeight: "800" }}>{me?.name ? `Hi, ${me?.name}` : "Welcome"}</Text>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>Running on {platformName}</Text>
+          <Text numberOfLines={1} style={{ color: colors.text, fontSize: 22, fontWeight: "800" }}>{me?.name ? `Hi, ${me.name}` : "Welcome"}</Text>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>{counts.all} boards · running on {platformName}</Text>
         </View>
-        <Pressable onPress={() => setJoinOpen(true)} hitSlop={8}>
-          <MaterialCommunityIcons name="account-plus-outline" size={26} color={colors.text} />
-          {pending > 0 && <View style={{ position: "absolute", top: -4, right: -6, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: "#F04438", alignItems: "center", justifyContent: "center" }}><Text style={{ color: "#fff", fontSize: 10, fontWeight: "800" }}>{pending}</Text></View>}
-        </Pressable>
-        <Pressable onPress={() => router.push("/settings")} hitSlop={8}><MaterialCommunityIcons name="cog-outline" size={26} color={colors.text} /></Pressable>
-        <Pressable onPress={() => setMenu({ title: me?.email, options: [
-          { label: "Account settings", icon: "cog-outline", on: () => router.push("/settings/accounts" as any) },
-          { label: "Change photo", icon: "camera-outline", on: () => changeAvatar() },
-          { label: "Sign out", icon: "logout", danger: true, on: () => signOut() },
-        ] })} hitSlop={8}><Avatar uri={me?.image} name={me?.name ?? me?.email} size={38} /></Pressable>
+        {iconBtn("account-plus-outline", () => setJoinOpen(true), pending)}
+        {iconBtn("cog-outline", () => router.push("/settings"))}
       </View>
 
-      <View style={{ flexDirection: "row", gap: 10, marginBottom: 16 }}>
-        <Pressable onPress={newWhiteboard} style={{ flex: 1, flexDirection: "row", gap: 8, justifyContent: "center", alignItems: "center", backgroundColor: colors.accent, padding: 12, borderRadius: 8 }}>
-          <MaterialCommunityIcons name="plus" size={18} color={colors.onAccent} /><Text style={{ color: colors.onAccent, fontWeight: "800" }}>Whiteboard</Text>
-        </Pressable>
-        <Pressable onPress={() => setNewTask(true)} style={{ flex: 1, flexDirection: "row", gap: 8, justifyContent: "center", alignItems: "center", backgroundColor: colors.accent, padding: 12, borderRadius: 8 }}>
-          <MaterialCommunityIcons name="plus" size={18} color={colors.onAccent} /><Text style={{ color: colors.onAccent, fontWeight: "800" }}>Task board</Text>
-        </Pressable>
-      </View>
+      {/* create */}
+      <Text style={{ color: colors.muted, fontWeight: "800", fontSize: 12, marginBottom: 10, letterSpacing: 1 }}>CREATE NEW</Text>
+      <CreateTiles onCreate={onCreate} />
 
-      <TextInput value={q} onChangeText={setQ} placeholder="Search boards" placeholderTextColor={colors.muted} style={{ color: colors.text, borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 10, marginBottom: 12 }} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginBottom: 16 }}>
-        <Chip label="All" on={scope === "all"} press={() => setScope("all")} count={all.length} />
-        <Chip label="Mine" on={scope === "mine"} press={() => setScope("mine")} count={mineCount} />
-        <Chip label="Shared with me" on={scope === "shared"} press={() => setScope("shared")} count={sharedCount} />
+      {/* search + filters */}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.panel, borderRadius: 14, paddingHorizontal: 12, marginBottom: 14 }}>
+        <MaterialCommunityIcons name="magnify" size={20} color={colors.muted} />
+        <TextInput value={q} onChangeText={setQ} placeholder="Search boards" placeholderTextColor={colors.muted} style={{ flex: 1, color: colors.text, paddingVertical: 11 }} />
+        {!!q && <Pressable onPress={() => setQ("")} hitSlop={8}><MaterialCommunityIcons name="close-circle" size={18} color={colors.muted} /></Pressable>}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginBottom: 18 }}>
+        {SCOPES.map(([k, label]) => <Chip key={k} label={label} on={scope === k} press={() => setScope(k)} count={counts[k]} />)}
         <View style={{ width: 1, backgroundColor: colors.line, marginHorizontal: 4 }} />
         <Chip label="Any type" on={type === "all"} press={() => setType("all")} />
-        <Chip label="Whiteboards" on={type === "whiteboard"} press={() => setType("whiteboard")} />
-        <Chip label="Task boards" on={type === "task"} press={() => setType("task")} />
+        {(Object.keys(TYPE_META) as BoardType[]).map((t) => <Chip key={t} label={TYPE_META[t].plural} icon={TYPE_META[t].icon} on={type === t} press={() => setType(t)} />)}
       </ScrollView>
 
+      {/* board grid */}
       {boards === undefined && <Text style={{ color: colors.muted }}>Loading…</Text>}
       {boards && shown.length === 0 && (
-        <Text style={{ color: colors.muted, textAlign: "center", paddingVertical: 30 }}>
-          {all.length === 0 ? "No boards yet. Create one above, or join with an invite." : "No boards match these filters."}
-        </Text>
+        <View style={{ alignItems: "center", paddingVertical: 36, gap: 8 }}>
+          <MaterialCommunityIcons name="folder-open-outline" size={40} color={colors.muted} />
+          <Text style={{ color: colors.muted, textAlign: "center" }}>
+            {all.length === 0 ? "No boards yet. Create one above, or join with an invite." : "No boards match these filters."}
+          </Text>
+        </View>
       )}
-      {shown.map((b) => <BoardCard key={b._id} b={b} onOpen={() => open(b)} onMenu={() => boardMenu(b)} />)}
+      {rowsOf(shown, columns).map((row, i) => (
+        <View key={i} style={{ flexDirection: "row", gap: 12, marginBottom: 12 }}>
+          {row.map((b) => <BoardCard key={b._id} b={b} onOpen={() => open(b)} onMenu={() => boardMenu(b)} />)}
+          {row.length < columns && Array.from({ length: columns - row.length }, (_, k) => <View key={`pad${k}`} style={{ flex: 1 }} />)}
+        </View>
+      ))}
 
-      <NewTaskDialog visible={newTask} onClose={() => setNewTask(false)} onCreate={newTaskBoard} />
+      {/* dialogs */}
+      <NewTaskDialog visible={newTask} onClose={() => setNewTask(false)} onCreate={createTask} />
       <JoinDialog visible={joinOpen} onClose={() => setJoinOpen(false)} />
       <ActionSheet th={TASK_THEMES.paper} title={menu?.title} options={menu?.options ?? null} onClose={() => setMenu(null)} />
 
@@ -209,8 +174,8 @@ function DashboardBody() {
         <Text style={{ color: colors.text, fontSize: 18, fontWeight: "800" }}>Rename board</Text>
         <TextInput value={name} onChangeText={setName} autoFocus onSubmitEditing={saveName} placeholder="Board title" placeholderTextColor={colors.muted} style={{ color: colors.text, borderColor: colors.line, borderWidth: 1, borderRadius: 10, padding: 10 }} />
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <Pressable onPress={() => setRen(null)} style={{ flex: 1, padding: 12, borderRadius: 10, alignItems: "center", borderWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.text, fontWeight: "700" }}>Cancel</Text></Pressable>
-          <Pressable onPress={saveName} style={{ flex: 1, padding: 12, borderRadius: 10, alignItems: "center", backgroundColor: colors.accent }}><Text style={{ color: colors.onAccent, fontWeight: "800" }}>Save</Text></Pressable>
+          <Pressable onPress={() => setRen(null)} style={outlineBtn}><Text style={{ color: colors.text, fontWeight: "700" }}>Cancel</Text></Pressable>
+          <Pressable onPress={saveName} style={{ ...outlineBtn, backgroundColor: colors.accent, borderColor: colors.accent }}><Text style={{ color: colors.onAccent, fontWeight: "800" }}>Save</Text></Pressable>
         </View>
       </Dialog>
       <Dialog visible={!!del} onClose={() => setDel(null)}>
@@ -219,7 +184,7 @@ function DashboardBody() {
             <Text style={{ color: colors.text, fontSize: 18, fontWeight: "800" }}>Delete “{del.name}”?</Text>
             <Text style={{ color: colors.muted }}>The board and everything on it will be permanently deleted for everyone.</Text>
             <HoldToDelete key={del._id} onDone={() => { const id = del._id; setDel(null); remove({ id }).catch(() => {}); }} />
-            <Pressable onPress={() => setDel(null)} style={{ padding: 12, borderRadius: 10, alignItems: "center", borderWidth: 1, borderColor: colors.line }}><Text style={{ color: colors.text, fontWeight: "700" }}>Cancel</Text></Pressable>
+            <Pressable onPress={() => setDel(null)} style={outlineBtn}><Text style={{ color: colors.text, fontWeight: "700" }}>Cancel</Text></Pressable>
           </>
         )}
       </Dialog>

@@ -5,7 +5,7 @@ export default defineSchema({
   ...authTables,
   boards: defineTable({
     publicId: v.string(),
-    type: v.union(v.literal("task"), v.literal("whiteboard")),
+    type: v.union(v.literal("task"), v.literal("whiteboard"), v.literal("note")),
     name: v.string(), ownerId: v.string(),
     mode: v.optional(v.union(v.literal("progress"), v.literal("multi"))),
     style: v.optional(v.string()),
@@ -64,6 +64,10 @@ export default defineSchema({
   presence: defineTable({
     boardId: v.id("boards"), userId: v.string(), name: v.string(), image: v.optional(v.string()), editing: v.optional(v.string()), seenAt: v.number(),
   }).index("by_board", ["boardId"]).index("by_board_user", ["boardId", "userId"]),
+  nt_docs: defineTable({ // one markdown document per note board
+    boardId: v.id("boards"), content: v.string(), updatedAt: v.number(), updatedBy: v.optional(v.string()),
+    lockedBy: v.optional(v.string()), lockedName: v.optional(v.string()), lockedAt: v.optional(v.number()),
+  }).index("by_board", ["boardId"]),
   wb_drafts: defineTable({ // edits that lost a conflict; max 5 per whiteboard
     boardId: v.id("boards"), userId: v.string(), objectId: v.id("wb_objects"), patch: v.string(), baseUpdatedAt: v.optional(v.number()), createdAt: v.number(),
   }).index("by_board", ["boardId"]),

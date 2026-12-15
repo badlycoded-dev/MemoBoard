@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { ActivityIndicator, Modal, Pressable, Text, TextInput, View } from "react-native";
 import { api } from "@/services/api";
+import { boardPath } from "@/services/routes";
 import { colors } from "@/theme/colors";
 
 const tokenOf = (s: string) => s.trim().match(/join\/([0-9a-f]{32})/i)?.[1] ?? s.trim();
@@ -16,7 +17,7 @@ export function JoinDialog({ visible, onClose }: { visible: boolean; onClose: ()
   const [text, setText] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const open = (r: any) => { onClose(); router.push((r.type === "task" ? `/task/${r.publicId}` : `/board/${r.publicId}`) as any); };
+  const open = (r: any) => { onClose(); router.push(boardPath(r.type, r.publicId)); };
   const fail = (e: any) => setErr(String(e?.message ?? e).replace(/^.*Error:\s*/, "").split("\n")[0]);
   const go = async () => {
     setErr(""); setBusy(true);

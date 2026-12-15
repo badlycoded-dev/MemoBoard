@@ -16,6 +16,7 @@ import type * as drafts from "../drafts.js";
 import type * as http from "../http.js";
 import type * as kanban from "../kanban.js";
 import type * as members from "../members.js";
+import type * as notes from "../notes.js";
 import type * as objects from "../objects.js";
 import type * as presence from "../presence.js";
 import type * as strokes from "../strokes.js";
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   kanban: typeof kanban;
   members: typeof members;
+  notes: typeof notes;
   objects: typeof objects;
   presence: typeof presence;
   strokes: typeof strokes;

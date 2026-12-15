@@ -6,6 +6,7 @@ import { useState } from "react";
 import { TextInput } from "react-native";
 import { Pressable, Text, View } from "react-native";
 import { api } from "@/services/api";
+import { boardPath } from "@/services/routes";
 import { Heading, SettingsScreen } from "@/components/settings/shared";
 import { useBoardTheme } from "@/components/whiteboard/BoardTheme";
 import { useSettings } from "@/services/settings";
@@ -82,7 +83,7 @@ function Body() {
             {board.access === 2 ? "Only people you invite can open it." : "Signed-in people with the link can view it (read-only). Invite them to let them edit."}
           </Text>
           {board.access >= 3 && (
-            <Pressable onPress={() => Clipboard.setStringAsync(Linking.createURL(`/${board.type === "task" ? "task" : "board"}/${board.publicId}`))} style={{ marginTop: 10, padding: 12, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: T.border }}>
+            <Pressable onPress={() => Clipboard.setStringAsync(Linking.createURL(boardPath(board.type, board.publicId)))} style={{ marginTop: 10, padding: 12, borderRadius: 12, alignItems: "center", borderWidth: 1, borderColor: T.border }}>
               <Text style={{ color: T.text, fontWeight: "700" }}>Copy view-only link</Text>
             </Pressable>
           )}
