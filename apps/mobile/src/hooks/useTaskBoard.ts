@@ -1,6 +1,10 @@
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "@/services/api";
+import type { Doc } from "@/convex/_generated/dataModel";
+
+export type TaskItem = Doc<"tk_items">;
+export type TaskColumn = Doc<"tk_columns">;
 
 /**
  * Data layer of a task board: board, columns, items, presence, current user and every write.
@@ -13,8 +17,8 @@ import { api } from "@/services/api";
 export function useTaskBoard(publicId: string) {
   const board: any = useQuery(api.boards.byPublicId, { publicId });
   const args = board ? { boardId: board._id } : "skip";
-  const cols: any[] = useQuery(api.kanban.colList, args) ?? [];
-  const items: any[] = useQuery(api.kanban.itemList, args) ?? [];
+  const cols: TaskColumn[] = useQuery(api.kanban.colList, args) ?? [];
+  const items: TaskItem[] = useQuery(api.kanban.itemList, args) ?? [];
   const presence: any[] = useQuery(api.presence.list, args) ?? [];
   const me: any = useQuery(api.users.me);
   const [note, setNote] = useState<string | null>(null);

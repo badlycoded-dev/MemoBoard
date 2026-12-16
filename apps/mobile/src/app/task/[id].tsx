@@ -8,7 +8,8 @@ import { lockedByOther, lockerOf } from "@/components/collab/LockOverlay";
 import { TaskCard } from "@/components/tasks/TaskCard";
 import { TaskModal } from "@/components/tasks/TaskModal";
 import { ActionSheet, Opt, Prompt } from "@/components/tasks/ui";
-import { useTaskBoard } from "@/hooks/useTaskBoard";
+import type { Id } from "@/convex/_generated/dataModel";
+import { useTaskBoard, type TaskColumn, type TaskItem } from "@/hooks/useTaskBoard";
 import { useSettings } from "@/services/settings";
 import { ITEM_COLORS, TASK_THEMES } from "@/theme/taskThemes";
 
@@ -35,15 +36,16 @@ export default function TaskBoard() {
   const open = items.find((i) => i._id === openId);
 
   const A = {
-    claim: (it: any, claim: boolean) => m.claim({ id: it._id, by, claim }),
-    finish: (it: any, done: boolean) => m.finish({ id: it._id, by, done }),
-    move: (it: any, columnId: string) => m.move({ id: it._id, columnId: columnId as any, by }),
-    trash: (it: any) => m.trash({ id: it._id, by }),
-    restore: (it: any) => m.restore({ id: it._id, by }),
-    purge: (it: any) => m.purge({ id: it._id }),
+    claim: (it: TaskItem, claim: boolean) => m.claim({ id: it._id, by, claim }),
+    finish: (it: TaskItem, done: boolean) => m.finish({ id: it._id, by, done }),
+    move: (it: TaskItem, columnId: string) =>
+      m.move({ id: it._id, columnId: columnId as Id<"tk_columns">, by }),
+    trash: (it: TaskItem) => m.trash({ id: it._id, by }),
+    restore: (it: TaskItem) => m.restore({ id: it._id, by }),
+    purge: (it: TaskItem) => m.purge({ id: it._id }),
   };
 
-  const itemMenu = (it: any) => {
+  const itemMenu = (it: TaskItem) => {
     const trashed = it.status === "trashed";
     const options: Opt[] = trashed
       ? [
@@ -87,7 +89,7 @@ export default function TaskBoard() {
     setSheet({ title: it.title, options });
   };
 
-  const columnMenu = (c: any, i: number) => {
+  const columnMenu = (c: TaskColumn, i: number) => {
     const options: Opt[] = [
       {
         label: "Rename",
@@ -140,7 +142,7 @@ export default function TaskBoard() {
   const submit = (columnId: string) => {
     const title = draft.trim();
     if (!title) return;
-    m.add({ boardId: board._id, columnId: columnId as any, title, by });
+    m.add({ boardId: board._id, columnId: columnId as Id<"tk_columns">, title, by });
     setDraft("");
   };
 
@@ -148,7 +150,7 @@ export default function TaskBoard() {
     key: string,
     name: string,
     color: string | undefined,
-    list: any[],
+    list: TaskItem[],
     opts: { menu?: () => void; add?: boolean; trash?: boolean },
   ) => (
     <View

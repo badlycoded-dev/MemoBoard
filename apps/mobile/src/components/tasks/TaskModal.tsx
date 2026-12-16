@@ -1,3 +1,4 @@
+import type { TaskColumn, TaskItem } from "@/hooks/useTaskBoard";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useState } from "react";
@@ -39,7 +40,22 @@ export function TaskModal({
   onTrash,
   onRestore,
   onPurge,
-}: any) {
+}: {
+  it: TaskItem;
+  th: TaskTheme;
+  cols: TaskColumn[];
+  mode?: string;
+  by: string;
+  onClose: () => void;
+  onDenied: (who: string) => void;
+  readOnly?: boolean;
+  onClaim: (it: TaskItem, claim: boolean) => unknown;
+  onFinish: (it: TaskItem, done: boolean) => unknown;
+  onMove: (it: TaskItem, columnId: string) => unknown;
+  onTrash: (it: TaskItem) => unknown;
+  onRestore: (it: TaskItem) => unknown;
+  onPurge: (it: TaskItem) => unknown;
+}) {
   const wide = useWindowDimensions().width >= 760;
   const update = useMutation(api.kanban.itemUpdate);
   const ro = !!readOnly;
@@ -293,7 +309,7 @@ export function TaskModal({
       <View style={card} pointerEvents={ro ? "none" : "auto"}>
         {label("Column")}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          {cols.map((c: any) => (
+          {cols.map((c) => (
             <Chip
               key={c._id}
               label={c.name}

@@ -1,3 +1,4 @@
+import type { TaskItem } from "@/hooks/useTaskBoard";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Pressable, Text, View } from "react-native";
 import { LockBadge } from "@/components/collab/LockOverlay";
@@ -11,7 +12,7 @@ export function TaskCard({
   onMenu,
   locker,
 }: {
-  it: any;
+  it: TaskItem;
   th: TaskTheme;
   onOpen: () => void;
   onMenu: () => void;
