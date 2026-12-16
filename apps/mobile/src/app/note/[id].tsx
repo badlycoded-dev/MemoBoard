@@ -6,12 +6,14 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CollabBar, Toast } from "@/components/collab/CollabBar";
 import { Markdown, mdPalette } from "@/components/tasks/Markdown";
+import { Prompt } from "@/components/tasks/ui";
 import { MarkdownEditor } from "@/components/tasks/MarkdownEditor";
 import { BoardHeader } from "@/components/whiteboard/BoardHeader";
 import { useNote } from "@/hooks/useNote";
 import { api } from "@/services/api";
 import { useSettings } from "@/services/settings";
 import { themes } from "@/theme/theme";
+import { TASK_THEMES } from "@/theme/taskThemes";
 
 /**
  * Note board: one markdown page.
@@ -30,7 +32,10 @@ export default function NoteBoard() {
   // ---- data ----
   const board: any = useQuery(api.boards.byPublicId, { publicId: id });
   const [toast, setToast] = useState<string | null>(null);
-  const { text, canEdit, editing, setEditing, change, finish, saveNow } = useNote(board, setToast);
+  const { text, status, canEdit, editing, setEditing, change, finish, saveNow } = useNote(board, setToast);
+  const rename = useMutation(api.boards.rename);
+  const [renaming, setRenaming] = useState(false);
+  const isOwner = board?.role === "owner";
   const uploadUrl = useMutation(api.kanban.uploadUrl);
   const urlOf = useMutation(api.kanban.urlOf);
 
@@ -104,6 +109,36 @@ export default function NoteBoard() {
             />
           )
         }
+      />
+
+      {board && (status !== "idle" || isOwner) && (
+        <View
+          style={{
+            position: "absolute",
+            top: ins.top + 64,
+            right: 16,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 12,
+          }}
+        >
+          {status !== "idle" && (
+            <Text style={{ color: pal.muted, fontSize: 12 }}>{status === "saving" ? "Saving…" : "✓ Saved"}</Text>
+          )}
+          {isOwner && (
+            <Pressable onPress={() => setRenaming(true)} hitSlop={10}>
+              <MaterialCommunityIcons name="rename-box-outline" size={20} color={pal.muted} />
+            </Pressable>
+          )}
+        </View>
+      )}
+      <Prompt
+        title="Rename note"
+        initial={board?.name ?? ""}
+        visible={renaming}
+        onSubmit={(name) => rename({ id: board._id, name })}
+        onClose={() => setRenaming(false)}
+        th={{ ...TASK_THEMES.blueprint, dark } as any}
       />
 
       {canEdit && (

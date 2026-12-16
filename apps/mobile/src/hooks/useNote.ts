@@ -23,6 +23,7 @@ export function useNote(board: any, onNote: (message: string) => void) {
   const canEdit = board?.role === "owner" || board?.role === "editor";
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
+  const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle"); // for the "saved" indicator
   const dirty = useRef(false); // local text has changes that are not saved yet
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -33,14 +34,19 @@ export function useNote(board: any, onNote: (message: string) => void) {
 
   const flush = async (content: string) => {
     if (!board) return;
+    setStatus("saving");
     const r: any = await save({ boardId: board._id, content }).catch(() => null);
     if (r?.status === "locked") {
       onNote(`${r.by} is editing this note`);
       setEditing(false);
-    } else if (r) dirty.current = false;
+    } else if (r) {
+      dirty.current = false;
+      setStatus("saved");
+    } else setStatus("idle");
   };
   const change = (v: string) => {
     setText(v);
+    setStatus("idle");
     dirty.current = true;
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => flush(v), SAVE_DELAY_MS);
@@ -75,6 +81,7 @@ export function useNote(board: any, onNote: (message: string) => void) {
 
   return {
     text,
+    status,
     canEdit,
     editing,
     setEditing,
