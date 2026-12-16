@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 import { BLUE } from "@/theme/theme";
 import { useBoardTheme } from "./BoardTheme";
 import { box, ends, isArrow } from "./model";
-import { hostOf, isAudio, isVideo, actionsOf, fileIcon, isChip, isImg, isTextFile } from "./utils";
+import { hostOf, isAudio, isPdf, isVideo, actionsOf, fileIcon, isChip, isImg, isTextFile } from "./utils";
 
 function ShapeBody({ o, m }: any) {
   const T = useBoardTheme();
@@ -131,8 +131,11 @@ function ShapeBody({ o, m }: any) {
       </>
     );
   }
-  if (o.kind === "pin" && (isAudio(o.file?.name ?? "") || isVideo(o.file?.name ?? ""))) {
-    const audio = isAudio(o.file?.name ?? "");
+  if (
+    o.kind === "pin" &&
+    (isAudio(o.file?.name ?? "") || isVideo(o.file?.name ?? "") || isPdf(o.file?.name ?? ""))
+  ) {
+    const audio = isAudio(o.file?.name ?? "") || isPdf(o.file?.name ?? "");
     const name: string = o.file?.name ?? "";
     return (
       <>

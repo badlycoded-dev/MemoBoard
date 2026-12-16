@@ -6,7 +6,7 @@ import { BLUE } from "@/theme/theme";
 import { ColorSwatches, Stepper } from "./controls";
 import { SymbolRow } from "./EmojiPicker";
 import { isArrow } from "./model";
-import { isImg, isTextFile, isVideo } from "./utils";
+import { isImg, isPdf, isTextFile, isVideo } from "./utils";
 
 export type EditForm = {
   id: string;
@@ -39,7 +39,9 @@ export function EditSheet({ form, setForm, file, onSave, onDelete, onAttach, onL
   const hasRadius = ["rect", "round", "pin", "code", "image"].includes(kind);
   const canShow =
     kind === "link" ||
-    (kind === "pin" && !!file && (isImg(file.name) || isTextFile(file.name) || isVideo(file.name)));
+    (kind === "pin" &&
+      !!file &&
+      (isImg(file.name) || isTextFile(file.name) || isVideo(file.name) || isPdf(file.name)));
   const isPinLike = kind === "pin" || kind === "image" || kind === "link";
   const tabs: [Tab, string][] = isPinLike
     ? [["content", "Content"]]

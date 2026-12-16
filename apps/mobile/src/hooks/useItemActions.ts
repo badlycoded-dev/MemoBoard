@@ -2,7 +2,7 @@ import { Text } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import { defStyle, type Pt } from "@/components/whiteboard/model";
-import { embedSize, isAudio, isVideo, isTextFile, isImg } from "@/components/whiteboard/utils";
+import { embedSize, isAudio, isPdf, isVideo, isTextFile, isImg } from "@/components/whiteboard/utils";
 
 /** Actions that create and edit board items (text, tips, code, files, links) and the edit sheet. */
 export function useItemActions(deps: any) {
@@ -60,13 +60,15 @@ export function useItemActions(deps: any) {
     };
     if ((o.kind === "pin" || o.kind === "link") && form.show !== !!o.showContent) {
       // switching between file chip and media view resizes the item
-      const size = isVideo(name)
-        ? { w: 480, h: 300 }
-        : isImg(name)
-          ? { w: 320, h: 240 }
-          : o.kind === "link"
-            ? embedSize(o.url)
-            : { w: 360, h: 240 };
+      const size = isPdf(name)
+        ? { w: 420, h: 560 }
+        : isVideo(name)
+          ? { w: 480, h: 300 }
+          : isImg(name)
+            ? { w: 320, h: 240 }
+            : o.kind === "link"
+              ? embedSize(o.url)
+              : { w: 360, h: 240 };
       Object.assign(after, form.show ? size : { w: 230, h: 46 });
       Object.assign(before, { w: o.w, h: o.h });
     }
@@ -188,9 +190,10 @@ export function useItemActions(deps: any) {
     const file = { storageId: (await res.json()).storageId, name: a.name };
     const m = at ?? mid();
     const audio = isAudio(a.name);
+    const pdf = isPdf(a.name); // PDFs open as a viewer right away
     const showVideo = recorded && isVideo(a.name);
-    const w = audio ? 270 : showVideo ? 320 : 230;
-    const h = audio ? 84 : showVideo ? 240 : 46;
+    const w = audio ? 270 : pdf ? 420 : showVideo ? 320 : 230;
+    const h = audio ? 84 : pdf ? 560 : showVideo ? 240 : 46;
     place(
       {
         kind: "pin",
@@ -199,7 +202,7 @@ export function useItemActions(deps: any) {
         w,
         h,
         file,
-        showContent: showVideo,
+        showContent: showVideo || pdf,
         style: { ...defStyle, fill: "none" },
       },
       false,

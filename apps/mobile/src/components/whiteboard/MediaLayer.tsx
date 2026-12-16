@@ -7,7 +7,7 @@ import { WebView } from "react-native-webview";
 import { box } from "./model";
 import { isWeb } from "@/services/platform";
 import { WidgetView } from "./widgets/WidgetView";
-import { embedHtml, hostOf, isGif, isAudio, isChip, isVideo, youtubeId } from "./utils";
+import { embedHtml, hostOf, isGif, isAudio, isChip, isPdf, isVideo, pdfHtml, youtubeId } from "./utils";
 
 type Cam = { x: number; y: number; k: number };
 
@@ -244,6 +244,19 @@ function contentOf(o: any, width: number): ReactNode {
     return <AudioPlayer uri={o.fileUrl} width={width - 12} />;
   if (o.kind === "pin" && o.fileUrl && isVideo(name) && !isChip(o))
     return isWeb ? <WebVideo uri={o.fileUrl} /> : <VideoBox uri={o.fileUrl} />;
+  if (o.kind === "pin" && o.fileUrl && isPdf(name) && !isChip(o))
+    return (
+      <EmbedFrame
+        source={
+          isWeb
+            ? { uri: o.fileUrl }
+            : {
+                html: pdfHtml(o.fileUrl),
+                baseUrl: o.fileUrl.match(/^https?:\/\/[^/]+/)?.[0] ?? "https://localhost",
+              }
+        }
+      />
+    );
   if (o.kind === "pin" && o.fileUrl && isGif(name) && !isChip(o)) {
     return <Image source={{ uri: o.fileUrl }} style={StyleSheet.absoluteFill} resizeMode="contain" />;
   }

@@ -44,7 +44,7 @@ export const isChip = (o: any) => {
   const name = o.file?.name ?? "";
   if (o.kind === "link") return !o.showContent;
   if (o.kind !== "pin" || isAudio(name)) return false;
-  return !(o.showContent && (isImg(name) || isTextFile(name) || isVideo(name)));
+  return !(o.showContent && (isImg(name) || isTextFile(name) || isVideo(name) || isPdf(name)));
 };
 
 export type Act = "delete" | "edit" | "download" | "copy" | "open";
@@ -72,6 +72,7 @@ export const actionAt = (o: any, p: Pt): Act | null => {
   return actionsOf(o)[Math.floor(dx / 26)] ?? null;
 };
 
+export const isPdf = (n: string) => ext(n) === "pdf";
 export const isGif = (n: string) => ext(n) === "gif";
 
 /** HTML for the official TikTok / Instagram / X embed scripts, or null for other links. */
@@ -97,6 +98,32 @@ export const embedHtml = (url: string): string | null => {
     );
   }
   return null;
+};
+
+/** Page for native web views: renders every PDF page to a canvas with pdf.js (web uses the browser's own viewer). */
+export const pdfHtml = (url: string) => {
+  const lib = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+  const worker = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=yes"><style>html,body{margin:0;background:#E4E7EC}canvas{display:block;width:100%;margin:0 0 6px;background:#fff}#m{font:13px sans-serif;color:#667085;padding:16px}</style><script src="${lib}"></script></head><body><div id="m">Loading PDF…</div><script>
+(async () => {
+  const m = document.getElementById("m");
+  try {
+    const wb = await (await fetch(${JSON.stringify(worker)})).blob();
+    pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(wb);
+    const pdf = await pdfjsLib.getDocument(${JSON.stringify(url)}).promise;
+    m.remove();
+    const scale = Math.min(window.devicePixelRatio || 1, 2) * 1.5;
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const vp = page.getViewport({ scale: scale * (window.innerWidth / page.getViewport({ scale: 1 }).width) / 1.5 });
+      const c = document.createElement("canvas");
+      c.width = vp.width; c.height = vp.height;
+      document.body.appendChild(c);
+      await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    }
+  } catch (e) { m.textContent = "Could not load this PDF."; }
+})();
+</script></body></html>`;
 };
 
 /** Item size (incl. 36px header) that fits the embed without cropping. */
