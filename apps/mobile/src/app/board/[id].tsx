@@ -24,6 +24,8 @@ import { useGestures } from "@/hooks/useGestures";
 import { useHistory } from "@/hooks/useHistory";
 import { useItemActions } from "@/hooks/useItemActions";
 import { EditSheet } from "@/components/whiteboard/EditSheet";
+import { WidgetPicker } from "@/components/whiteboard/WidgetPicker";
+import { WidgetContext } from "@/components/whiteboard/widgets/WidgetContext";
 import { EmojiPicker } from "@/components/whiteboard/EmojiPicker";
 import { LinkPrompt } from "@/components/whiteboard/LinkPrompt";
 import { strip } from "@/components/whiteboard/utils";
@@ -55,7 +57,8 @@ function BoardScreen() {
     rawRmO: any = useMutation(api.objects.remove),
     rawPatch: any = useMutation(api.objects.patch),
     lockO: any = useMutation(api.objects.lock),
-    unlockO: any = useMutation(api.objects.unlock);
+    unlockO: any = useMutation(api.objects.unlock),
+    setWidgetState = useMutation(api.objects.widgetState);
   const me: any = useQuery(api.users.me);
   const presence: any[] = useQuery(api.presence.list, args) ?? [];
   const [note, setNote] = useState<string | null>(null);
@@ -115,6 +118,7 @@ function BoardScreen() {
     [sheet, setSheet] = useState<null | "size" | "scale" | "color">(null);
   const [linkPrompt, setLinkPrompt] = useState(false);
   const [emojiPicker, setEmojiPicker] = useState(false);
+  const [widgetPicker, setWidgetPicker] = useState(false);
   const dropPoint = useRef<Pt | null>(null);
   const emojiAt = useRef<Pt | null>(null);
   const linkAt = useRef<Pt | null>(null);
@@ -189,26 +193,38 @@ function BoardScreen() {
       setCtl(false);
     }
   };
-  const { addEmoji, openEdit, save, attach, addText, addTip, addCode, addLink, addPin, loadText } =
-    useItemActions({
-      dropPoint,
-      linkAt,
-      board,
-      upUrl,
-      patchO,
-      form,
-      setForm,
-      fo,
-      push,
-      create,
-      setSel,
-      setTool,
-      setGrp,
-      setSheet,
-      setLinkPrompt,
-      dim,
-      W,
-    });
+  const {
+    addEmoji,
+    openEdit,
+    save,
+    attach,
+    addText,
+    addTip,
+    addCode,
+    addLink,
+    addPin,
+    loadText,
+    mid,
+    place,
+  } = useItemActions({
+    dropPoint,
+    linkAt,
+    board,
+    upUrl,
+    patchO,
+    form,
+    setForm,
+    fo,
+    push,
+    create,
+    setSel,
+    setTool,
+    setGrp,
+    setSheet,
+    setLinkPrompt,
+    dim,
+    W,
+  });
   const { setColor, change, pan } = useGestures({
     W,
     addCode,
@@ -289,7 +305,14 @@ function BoardScreen() {
       }}
     >
       <BoardCanvas pan={pan} wheel={wheel} />
-      <LayerStack strokes={strokes} objs={objs} map={map} cam={cam} />
+      <WidgetContext.Provider
+        value={{
+          canEdit: !ro,
+          save: (id, state) => setWidgetState({ id: id as any, state: JSON.stringify(state) }),
+        }}
+      >
+        <LayerStack strokes={strokes} objs={objs} map={map} cam={cam} />
+      </WidgetContext.Provider>
       <TopOverlay
         tool={tool}
         draft={draft}
@@ -348,6 +371,7 @@ function BoardScreen() {
             addCode,
             addPin,
             openEmoji: () => setEmojiPicker(true),
+            openWidgets: () => setWidgetPicker(true),
             pickPin: (mime: string) => {
               pinMime.current = mime;
               setTool("pin");
@@ -373,6 +397,27 @@ function BoardScreen() {
         />
       )}
 
+      <WidgetPicker
+        visible={widgetPicker}
+        onClose={() => setWidgetPicker(false)}
+        onPick={(w) => {
+          setWidgetPicker(false);
+          const m = mid();
+          place(
+            {
+              kind: "widget",
+              text: w.kind,
+              code: JSON.stringify(w.initial()),
+              x: m.x - w.w / 2,
+              y: m.y - w.h / 2,
+              w: w.w,
+              h: w.h,
+              style: { ...defStyle, fill: "none" },
+            },
+            false,
+          );
+        }}
+      />
       <EmojiPicker
         visible={emojiPicker}
         onClose={() => setEmojiPicker(false)}

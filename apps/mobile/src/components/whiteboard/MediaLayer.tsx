@@ -6,6 +6,7 @@ import { Platform, PanResponder, Image, Pressable, StyleSheet, Text, View } from
 import { WebView } from "react-native-webview";
 import { box } from "./model";
 import { isWeb } from "@/services/platform";
+import { WidgetView } from "./widgets/WidgetView";
 import { embedHtml, hostOf, isGif, isAudio, isChip, isVideo, youtubeId } from "./utils";
 
 type Cam = { x: number; y: number; k: number };
@@ -247,6 +248,7 @@ function contentOf(o: any, width: number): ReactNode {
     return <Image source={{ uri: o.fileUrl }} style={StyleSheet.absoluteFill} resizeMode="contain" />;
   }
   if (o.kind === "link" && o.url && !isChip(o)) return <LinkEmbed url={o.url} />;
+  if (o.kind === "widget") return <WidgetView o={o} />;
   return null;
 }
 

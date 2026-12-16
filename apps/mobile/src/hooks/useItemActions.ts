@@ -25,7 +25,9 @@ export function useItemActions(deps: any) {
     W,
   } = deps;
 
+  // Widgets keep their own state in text/code, so the generic edit sheet must never open for them.
   const openEdit = (o: any) =>
+    o.kind !== "widget" &&
     setForm({
       id: o._id,
       o,

@@ -1,3 +1,4 @@
+import { widgetDef } from "./widgets/registry";
 import { TSpan, G, Ellipse, Image as SvgImage, Line, Polygon, Rect, Text as SText } from "react-native-svg";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
@@ -74,6 +75,19 @@ function ShapeBody({ o, m }: any) {
         <SIcon name="lightbulb-on-outline" x={o.x + 22} y={o.y + 28} size={18} fill="#B7791F" />
         <SText x={o.x + 40} y={o.y + 27} fontSize={s.fs} fill={s.tc} fontWeight={s.bold ? "700" : "400"}>
           {styledSpans(String(o.text ?? "").slice(0, 22))}
+        </SText>
+      </>
+    );
+  }
+  if (o.kind === "widget") {
+    // Card frame + title; the live content is drawn by the media overlay (see MediaLayer).
+    const def = widgetDef(o.text);
+    return (
+      <>
+        <Rect x={b.x} y={b.y} width={b.w} height={b.h} rx={14} fill="#fff" stroke="#D0D5DD" />
+        <SIcon name={def?.icon ?? "widgets-outline"} x={b.x + 18} y={b.y + 14 + 7} size={20} fill="#2848E0" />
+        <SText x={b.x + 38} y={b.y + 14 + 5} fontSize={13} fill="#344054">
+          {`| ${def?.label ?? "Widget"}`}
         </SText>
       </>
     );

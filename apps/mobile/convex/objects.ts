@@ -118,6 +118,19 @@ export const patch = mutation({
     return { status: "ok" as const, updatedAt };
   },
 });
+// Widget state (counter value, checklist, timer, votes). Deliberately separate from `patch`:
+// last write wins, no conflict drafts, and `updatedAt` stays untouched so it never
+// makes another person's pending edit of the same item conflict.
+export const widgetState = mutation({
+  args: { id: v.id("wb_objects"), state: v.string() },
+  handler: async (ctx, { id, state }) => {
+    const o = await ctx.db.get(id);
+    if (!o || o.kind !== "widget") return;
+    await editBoard(ctx, o.boardId);
+    if (state.length > 20_000) throw new Error("Widget state too large");
+    await ctx.db.patch(id, { code: state });
+  },
+});
 // Editing lock: taken when an item is selected, refreshed by a heartbeat, released on deselect.
 export const lock = mutation({
   args: { id: v.id("wb_objects") },

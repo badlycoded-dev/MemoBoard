@@ -39,6 +39,7 @@ export type ToolbarActions = {
   addCode: () => void;
   addPin: (mime?: string) => void;
   openEmoji: () => void;
+  openWidgets: () => void;
   pickPin: (mime: string) => void;
   setZoom: (percent: number) => void;
   setColor: (color: string) => void;
@@ -272,6 +273,21 @@ export function Toolbar({
               <Text style={{ color: T.text }}>{name}</Text>
             </Pressable>
           ))}
+          <Pressable
+            onPress={() => {
+              actions.openWidgets();
+              menu.setGroup(null);
+            }}
+            style={styles.objectRow}
+          >
+            <MaterialCommunityIcons
+              name="widgets-outline"
+              size={20}
+              color={T.text}
+              style={styles.objectGlyph}
+            />
+            <Text style={{ color: T.text }}>Widgets</Text>
+          </Pressable>
         </View>
       )}
 

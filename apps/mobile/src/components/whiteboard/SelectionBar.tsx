@@ -61,9 +61,11 @@ export function SelectionBar({ visible, patchO, selO, card, hz, st, change, open
           </Pressable>
         </>
       )}
-      <Pressable onPress={() => openEdit(selO)}>
-        <Text style={{ color: BLUE, fontWeight: "800" }}>Edit</Text>
-      </Pressable>
+      {selO.kind !== "widget" && (
+        <Pressable onPress={() => openEdit(selO)}>
+          <Text style={{ color: BLUE, fontWeight: "800" }}>Edit</Text>
+        </Pressable>
+      )}
       <Pressable onPress={() => del(selO, false)}>
         <Text style={{ color: "#C0392B", fontWeight: "800" }}>Delete</Text>
       </Pressable>
