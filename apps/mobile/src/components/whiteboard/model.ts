@@ -141,8 +141,9 @@ export function resized(o: any, handle: string, p: Pt) {
   if (handle === "rot") return { rot: Math.round((Math.atan2(p.y - c.y, p.x - c.x) * 180) / Math.PI + 90) };
   const q = rotPt(p, c, -(o.rot ?? 0)),
     b = box(o);
-  if (isPinLike(o)) {
-    // Pins scale proportionally from a corner; the opposite corner stays fixed.
+  const corner = handle.length === 2;
+  if (isPinLike(o) && (!fullScale(o) || (corner && keepsRatio(o)))) {
+    // Chips (and corners of images) scale proportionally; the opposite corner stays fixed.
     const west = handle.includes("w"),
       north = handle.includes("n");
     const fx = west ? b.x + b.w : b.x,
@@ -169,13 +170,19 @@ export function resized(o: any, handle: string, p: Pt) {
   return { x: mid.x - w / 2, y: mid.y - h / 2, w, h };
 }
 
-/** Pins, file chips and images: scalable only from the corners. */
+/** Pins, file chips, images and links. Chips scale only from the corners (proportionally). */
 export const isPinLike = (o: any) => o.kind === "pin" || o.kind === "image" || o.kind === "link";
 
-/** Drag handles shown for a selected item (corner handles only for pins). */
+/** Opened viewers (image, video, PDF, text, embed) scale from all 8 handles, like shapes. */
+export const fullScale = (o: any) => isPinLike(o) && (o.kind === "image" || !!o.showContent);
+
+/** Images keep their aspect ratio when dragged by a corner; the side handles stretch them. */
+const keepsRatio = (o: any) => o.kind === "image" || /\.(png|jpe?g|gif|webp|bmp)$/i.test(o.file?.name ?? "");
+
+/** Drag handles shown for a selected item (chips get corner handles only). */
 export function handlesOf(o: any, m: Map<string, any>) {
   const all = allHandles(o, m);
-  return isPinLike(o) ? all.filter((h) => h.id.length === 2 || h.id === "rot") : all;
+  return isPinLike(o) && !fullScale(o) ? all.filter((h) => h.id.length === 2 || h.id === "rot") : all;
 }
 
 /** Rotates a line or arrow about its middle by `deg` degrees (for lines without linked ends). */
