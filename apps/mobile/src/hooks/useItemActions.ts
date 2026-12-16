@@ -1,11 +1,34 @@
-import { Text } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
-import { defStyle, type Pt } from "@/components/whiteboard/model";
+import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+import { defStyle, type Pt, type Tool } from "@/components/whiteboard/model";
+import type { EditForm } from "@/components/whiteboard/EditSheet";
+import type { WbItem } from "@/components/whiteboard/types";
 import { embedSize, isAudio, isPdf, isVideo, isTextFile, isImg } from "@/components/whiteboard/utils";
 
+/** What item actions need from the board screen. */
+export type ItemActionDeps = {
+  linkAt: MutableRefObject<Pt | null>;
+  dropPoint: MutableRefObject<Pt | null>;
+  board?: { _id: string } | null;
+  upUrl: () => Promise<string>;
+  patchO: (a: { id: string; patch: Record<string, unknown> }) => Promise<unknown>;
+  form: EditForm | null;
+  setForm: Dispatch<SetStateAction<EditForm | null>>;
+  fo?: WbItem | null;
+  push: (entry: any) => void;
+  create: (isS: boolean, data: Record<string, unknown>) => Promise<{ id: string }>;
+  setSel: (v: string | null) => void;
+  setTool: Dispatch<SetStateAction<Tool>>;
+  setGrp: Dispatch<SetStateAction<any>>;
+  setSheet: Dispatch<SetStateAction<null | "size" | "scale" | "color">>;
+  setLinkPrompt: Dispatch<SetStateAction<boolean>>;
+  dim: MutableRefObject<{ w: number; h: number }>;
+  W: (p: Pt) => Pt;
+};
+
 /** Actions that create and edit board items (text, tips, code, files, links) and the edit sheet. */
-export function useItemActions(deps: any) {
+export function useItemActions(deps: ItemActionDeps) {
   const {
     linkAt,
     dropPoint,
@@ -39,6 +62,7 @@ export function useItemActions(deps: any) {
       url: o.url ?? "",
     });
   const save = async () => {
+    if (!form) return;
     const o = form.o;
     const name: string = fo?.file?.name ?? "";
     let code = form.code;
@@ -77,6 +101,7 @@ export function useItemActions(deps: any) {
     setForm(null);
   };
   const attach = async () => {
+    if (!form) return;
     const r = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
     if (r.canceled) return;
     const a = r.assets[0],
@@ -106,6 +131,7 @@ export function useItemActions(deps: any) {
         text: data.text ?? "",
         code: data.code ?? "",
         s: { ...data.style },
+        show: false,
       });
   };
   const addText = () => {

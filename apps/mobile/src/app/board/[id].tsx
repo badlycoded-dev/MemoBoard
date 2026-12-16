@@ -28,6 +28,8 @@ import { WidgetContext } from "@/components/whiteboard/widgets/WidgetContext";
 import { EmojiPicker } from "@/components/whiteboard/EmojiPicker";
 import { LinkPrompt } from "@/components/whiteboard/LinkPrompt";
 import { strip } from "@/components/whiteboard/utils";
+import type { Live, WbItem, WbStroke } from "@/components/whiteboard/types";
+import type { EditForm } from "@/components/whiteboard/EditSheet";
 
 function BoardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,7 +62,7 @@ function BoardScreen() {
     [ctl, setCtl] = useState(false),
     [cfg, setCfg] = useState(INITIAL_TOOL_CONFIG);
   const [sel, setSelRaw] = useState<string | null>(null),
-    [form, setForm] = useState<any>(null);
+    [form, setForm] = useState<EditForm | null>(null);
   const [draft, setDraft] = useState<any>(null),
     [over, setOver] = useState<Record<string, any>>({}),
     [pend, setPend] = useState<any[]>([]);
@@ -89,27 +91,27 @@ function BoardScreen() {
     setDraft(null);
     setOver({});
   });
-  const live = useRef<any>(null),
+  const live = useRef<Live | null>(null),
     gone = useRef(new Set<string>()),
     H = useRef<any>({});
   const origin = useRef({ x: 0, y: 0 }),
     lastTap = useRef({ id: "", t: 0 });
 
-  const strokes: any[] = [
-    ...strokesRaw.filter((s: any) => !gone.current.has(s._id)),
+  const strokes: WbStroke[] = [
+    ...strokesRaw.filter((s: WbStroke) => !gone.current.has(s._id)),
     ...pend.filter((p) => p.isS),
   ];
-  const objs: any[] = [
-    ...objsRaw.filter((o: any) => !gone.current.has(o._id)).map((o: any) => ({ ...o, ...over[o._id] })),
+  const objs: WbItem[] = [
+    ...objsRaw.filter((o: WbItem) => !gone.current.has(o._id)).map((o: WbItem) => ({ ...o, ...over[o._id] })),
     ...pend.filter((p) => !p.isS),
   ];
   const map = new Map(objs.map((o) => [o._id, o]));
   const c = cfg[tool],
     selO = sel ? map.get(sel) : null,
     fo = form ? map.get(form.id) : null;
-  const setSel: any = (v: any) => {
-    const o = typeof v === "string" ? map.get(v) : null;
-    if (lockedByOther(o, me?._id)) return setNote(`${o.lockedName ?? "Someone"} is editing this item`);
+  const setSel = (v: string | null) => {
+    const o = typeof v === "string" ? map.get(v) : undefined;
+    if (o && lockedByOther(o, me?._id)) return setNote(`${o.lockedName ?? "Someone"} is editing this item`);
     setSelRaw(v);
   };
   useLock(!ro && selO && !String(selO._id).startsWith("t0") ? selO._id : null, lockO, unlockO, (by) => {
@@ -405,7 +407,7 @@ function BoardScreen() {
           file={fo?.file}
           onSave={save}
           onDelete={() => {
-            del(form.o, false);
+            if (form) del(form.o, false);
             setForm(null);
           }}
           onAttach={attach}

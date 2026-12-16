@@ -3,9 +3,64 @@ import { Linking, PanResponder } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { SHAPES, defStyle, isArrow, Pt, handlesOf, resized } from "@/components/whiteboard/model";
 import { actionAt, strip, segD } from "@/components/whiteboard/utils";
+import type { Live, ToolConfig, WbItem, WbStroke } from "@/components/whiteboard/types";
+import type { Tool } from "@/components/whiteboard/model";
+import type { Camera } from "@/hooks/useCamera";
+import type { EditForm } from "@/components/whiteboard/EditSheet";
+import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+
+type Ref<T> = MutableRefObject<T>;
+type Set<T> = Dispatch<SetStateAction<T>>;
+
+/** Everything the gesture handlers need from the board screen. */
+export type GestureCtx = {
+  W: (p: Pt) => Pt;
+  addCode: () => void;
+  addPin: (mime?: string) => Promise<void>;
+  addS: (a: Record<string, unknown>) => Promise<unknown>;
+  addText: () => void;
+  addTip: () => void;
+  board?: { _id: string } | null;
+  c: { color: string; width: number };
+  cam: Camera;
+  cfg: ToolConfig;
+  create: (isS: boolean, data: Record<string, unknown>) => Promise<{ id: string }>;
+  del: (o: { _id: string }, isS: boolean) => void;
+  dropPoint: Ref<Pt | null>;
+  emojiAt: Ref<Pt | null>;
+  form: EditForm | null;
+  gone: Ref<globalThis.Set<string>>;
+  lastTap: Ref<{ id: string; t: number }>;
+  live: Ref<Live | null>;
+  map: Map<string, WbItem>;
+  openEdit: (o: WbItem) => void;
+  origin: Ref<Pt>;
+  over: Record<string, Partial<WbItem>>;
+  patchO: (a: { id: string; patch: Record<string, unknown> }) => Promise<unknown>;
+  pinMime: Ref<string>;
+  pinch: Ref<unknown>;
+  pinchFn: (touches: any[]) => void;
+  push: (entry: any) => void;
+  rmS: (a: { id: string }) => Promise<unknown>;
+  selO?: WbItem | null;
+  setCam: Set<Camera>;
+  setCfg: Set<ToolConfig>;
+  setCtl: Set<boolean>;
+  setDraft: Set<any>;
+  setEmojiPicker: Set<boolean>;
+  setGrp: Set<any>;
+  setOver: Set<Record<string, Partial<WbItem>>>;
+  setPend: Set<any[]>;
+  setSel: (v: string | null) => void;
+  setSheet: Set<null | "size" | "scale" | "color">;
+  setTool: Set<Tool>;
+  strokes: WbStroke[];
+  tool: Tool;
+  top: (p: Pt, noArrow?: boolean) => WbItem | undefined;
+};
 
 /** Touch gestures of the board: drawing, erasing, moving, resizing, dropping new items. */
-export function useGestures(ctx: any) {
+export function useGestures(ctx: GestureCtx) {
   const {
     W,
     addCode,
@@ -186,7 +241,7 @@ export function useGestures(ctx: any) {
           selO && selO.kind !== "tip"
             ? handlesOf(selO, map).find((h) => Math.hypot(p.x - h.x, p.y - h.y) < 22 / cam.k)
             : null;
-      if (handle) live.current = { k: "resize", id: selO._id, o: selO, handle: handle.id };
+      if (handle && selO) live.current = { k: "resize", id: selO._id, o: selO, handle: handle.id };
       else if (o) {
         setSel(o._id);
         live.current = { k: "move", id: o._id, o, s: p };
@@ -274,7 +329,7 @@ export function useGestures(ctx: any) {
       setCtl(false);
       setGrp(null);
       setSheet(null);
-    } else {
+    } else if (L.k === "move" || L.k === "resize") {
       const patch = over[L.id];
       if (!patch) {
         if (L.k === "move" && actionTap(L.o, L.s)) return;
@@ -286,7 +341,9 @@ export function useGestures(ctx: any) {
       push({
         ref: { id: L.id },
         op: "upd",
-        before: Object.fromEntries(Object.keys(patch).map((k) => [k, L.o[k] ?? 0])),
+        before: Object.fromEntries(
+          Object.keys(patch).map((k) => [k, (L.o as unknown as Record<string, unknown>)[k] ?? 0]),
+        ),
         after: patch,
       });
       await patchO({ id: L.id, patch });

@@ -17,7 +17,7 @@ export const PAL = [
   "#C9D6F2",
 ];
 export const mk = (color: string, width: number) => ({ color, width });
-export const INITIAL_TOOL_CONFIG: Record<string, any> = {
+export const INITIAL_TOOL_CONFIG: Record<string, { color: string; width: number }> = {
   pen: mk(INK, 4),
   marker: mk("#F2A900", 14),
   wood: mk("#111111", 6),
