@@ -18,7 +18,11 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.memoboard.app"
+      "package": "com.memoboard.app",
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO"
+      ]
     },
     "web": {
       "output": "static",
@@ -34,7 +38,12 @@
           "imageWidth": 76
         }
       ],
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "MemoBoard records audio you add to a board."
+        }
+      ],
       "expo-video",
       "expo-web-browser",
       "expo-secure-store",
@@ -86,6 +95,13 @@
               }
             }
           ]
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "MemoBoard records videos you add to a board.",
+          "microphonePermission": "MemoBoard records sound for videos you add to a board."
         }
       ]
     ],

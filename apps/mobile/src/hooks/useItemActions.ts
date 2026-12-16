@@ -1,6 +1,7 @@
 import { Text } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
-import { defStyle } from "@/components/whiteboard/model";
+import * as ImagePicker from "expo-image-picker";
+import { defStyle, type Pt } from "@/components/whiteboard/model";
 import { embedSize, isAudio, isVideo, isTextFile, isImg } from "@/components/whiteboard/utils";
 
 /** Actions that create and edit board items (text, tips, code, files, links) and the edit sheet. */
@@ -169,6 +170,52 @@ export function useItemActions(deps: any) {
       false,
     );
   };
+  /**
+   * Uploads a local file (picked, or just recorded) and places it on the board.
+   * `recorded` items open ready to play (audio player / video player); picked files start as chips.
+   */
+  const pinAsset = async (
+    a: { uri: string; name: string; mimeType?: string | null },
+    at: Pt | null = dropPoint.current,
+    recorded = false,
+  ) => {
+    const blob = await (await fetch(a.uri)).blob();
+    const res = await fetch(await upUrl(), {
+      method: "POST",
+      headers: { "Content-Type": a.mimeType ?? "application/octet-stream" },
+      body: blob,
+    });
+    const file = { storageId: (await res.json()).storageId, name: a.name };
+    const m = at ?? mid();
+    const audio = isAudio(a.name);
+    const showVideo = recorded && isVideo(a.name);
+    const w = audio ? 270 : showVideo ? 320 : 230;
+    const h = audio ? 84 : showVideo ? 240 : 46;
+    place(
+      {
+        kind: "pin",
+        x: m.x - w / 2,
+        y: m.y - h / 2,
+        w,
+        h,
+        file,
+        showContent: showVideo,
+        style: { ...defStyle, fill: "none" },
+      },
+      false,
+    );
+  };
+  /** Records a video with the camera app (native) or picks one (web) and places it on the board. */
+  const recordVideo = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) return;
+    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ["videos"], videoMaxDuration: 120 });
+    if (r.canceled) return;
+    const a = r.assets[0];
+    const ext = (a.fileName ?? a.uri).split(".").pop()?.toLowerCase();
+    const name = a.fileName ?? `video-${Date.now()}.${ext && ext.length <= 4 ? ext : "mp4"}`;
+    await pinAsset({ uri: a.uri, name, mimeType: a.mimeType ?? "video/mp4" }, dropPoint.current, true);
+  };
   const addPin = async (mime = "*/*") => {
     const at = dropPoint.current;
     if (mime === "link") {
@@ -179,29 +226,7 @@ export function useItemActions(deps: any) {
     const r = await DocumentPicker.getDocumentAsync({ type: mime, copyToCacheDirectory: true });
     if (r.canceled) return;
     const a = r.assets[0];
-    const blob = await (await fetch(a.uri)).blob();
-    const res = await fetch(await upUrl(), {
-      method: "POST",
-      headers: { "Content-Type": a.mimeType ?? "application/octet-stream" },
-      body: blob,
-    });
-    const file = { storageId: (await res.json()).storageId, name: a.name };
-    const m = at ?? mid();
-    const audio = isAudio(a.name);
-    // New files start as a compact file chip (audio starts as a player); "Show content" in the editor reveals the media.
-    place(
-      {
-        kind: "pin",
-        x: m.x - (audio ? 135 : 115),
-        y: m.y - (audio ? 42 : 23),
-        w: audio ? 270 : 230,
-        h: audio ? 84 : 46,
-        file,
-        showContent: false,
-        style: { ...defStyle, fill: "none" },
-      },
-      false,
-    );
+    await pinAsset({ uri: a.uri, name: a.name, mimeType: a.mimeType }, at);
   };
   const loadText = async () => {
     const r = await DocumentPicker.getDocumentAsync({ type: "text/*", copyToCacheDirectory: true });
@@ -238,6 +263,8 @@ export function useItemActions(deps: any) {
     addCode,
     addLink,
     addPin,
+    pinAsset,
+    recordVideo,
     loadText,
   };
 }

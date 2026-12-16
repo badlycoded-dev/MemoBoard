@@ -24,6 +24,7 @@ import { useGestures } from "@/hooks/useGestures";
 import { useHistory } from "@/hooks/useHistory";
 import { useItemActions } from "@/hooks/useItemActions";
 import { EditSheet } from "@/components/whiteboard/EditSheet";
+import { AudioRecorder } from "@/components/whiteboard/AudioRecorder";
 import { WidgetPicker } from "@/components/whiteboard/WidgetPicker";
 import { WidgetContext } from "@/components/whiteboard/widgets/WidgetContext";
 import { EmojiPicker } from "@/components/whiteboard/EmojiPicker";
@@ -119,6 +120,7 @@ function BoardScreen() {
   const [linkPrompt, setLinkPrompt] = useState(false);
   const [emojiPicker, setEmojiPicker] = useState(false);
   const [widgetPicker, setWidgetPicker] = useState(false);
+  const [recorderOpen, setRecorderOpen] = useState(false);
   const dropPoint = useRef<Pt | null>(null);
   const emojiAt = useRef<Pt | null>(null);
   const linkAt = useRef<Pt | null>(null);
@@ -203,6 +205,8 @@ function BoardScreen() {
     addCode,
     addLink,
     addPin,
+    pinAsset,
+    recordVideo,
     loadText,
     mid,
     place,
@@ -372,6 +376,8 @@ function BoardScreen() {
             addPin,
             openEmoji: () => setEmojiPicker(true),
             openWidgets: () => setWidgetPicker(true),
+            recordAudio: () => setRecorderOpen(true),
+            recordVideo,
             pickPin: (mime: string) => {
               pinMime.current = mime;
               setTool("pin");
@@ -397,6 +403,11 @@ function BoardScreen() {
         />
       )}
 
+      <AudioRecorder
+        visible={recorderOpen}
+        onClose={() => setRecorderOpen(false)}
+        onDone={(f) => pinAsset(f, undefined, true)}
+      />
       <WidgetPicker
         visible={widgetPicker}
         onClose={() => setWidgetPicker(false)}

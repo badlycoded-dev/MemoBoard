@@ -33,7 +33,7 @@ export const isTextFile = (n: string) =>
   /^(txt|md|log|json|csv|js|ts|tsx|jsx|py|java|c|cpp|cs|go|rs|html|css|xml|yml|yaml|sh|sql)$/.test(ext(n));
 
 /** True while a pin is drawn as a compact file chip (its content is hidden). */
-export const isAudio = (n: string) => /^(mp3|wav|ogg|m4a|aac|flac)$/.test(ext(n));
+export const isAudio = (n: string) => /^(mp3|wav|ogg|m4a|aac|flac|weba)$/.test(ext(n));
 export const isVideo = (n: string) => /^(mp4|mov|mkv|webm|avi|m4v)$/.test(ext(n));
 export const hostOf = (u?: string) => (u ?? "").replace(/^https?:\/\/(www\.)?/, "").split("/")[0];
 export const youtubeId = (u: string) =>

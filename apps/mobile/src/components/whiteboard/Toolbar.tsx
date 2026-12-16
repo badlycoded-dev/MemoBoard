@@ -40,6 +40,8 @@ export type ToolbarActions = {
   addPin: (mime?: string) => void;
   openEmoji: () => void;
   openWidgets: () => void;
+  recordAudio: () => void;
+  recordVideo: () => void;
   pickPin: (mime: string) => void;
   setZoom: (percent: number) => void;
   setColor: (color: string) => void;
@@ -265,6 +267,24 @@ export function Toolbar({
               key={key}
               onPress={() => {
                 actions.pickPin(mime);
+                menu.setGroup(null);
+              }}
+              style={styles.objectRow}
+            >
+              <MaterialCommunityIcons name={icon} size={20} color={T.text} style={styles.objectGlyph} />
+              <Text style={{ color: T.text }}>{name}</Text>
+            </Pressable>
+          ))}
+          {(
+            [
+              ["microphone", "Record audio", actions.recordAudio],
+              ["video-outline", "Record video", actions.recordVideo],
+            ] as const
+          ).map(([icon, name, run]) => (
+            <Pressable
+              key={name}
+              onPress={() => {
+                run();
                 menu.setGroup(null);
               }}
               style={styles.objectRow}
