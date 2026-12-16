@@ -5,9 +5,12 @@ import type { ComponentProps } from "react";
 import { BLUE } from "@/theme/theme";
 import { useBoardTheme } from "./BoardTheme";
 import { box, ends, isArrow } from "./model";
+import type { WbItem } from "./types";
 import { hostOf, isAudio, isPdf, isVideo, actionsOf, fileIcon, isChip, isImg, isTextFile } from "./utils";
 
-function ShapeBody({ o, m }: any) {
+type ShapeProps = { o: WbItem; m: Map<string, WbItem> };
+
+function ShapeBody({ o, m }: ShapeProps) {
   const T = useBoardTheme();
   const s = { ...o.style, stroke: T.vis(o.style.stroke), tc: T.vis(o.style.tc) },
     b = box(o);
@@ -300,7 +303,7 @@ const ACTION_COLOR: Record<string, string> = {
 };
 
 /** Row of small action buttons (copy / download / edit / delete) in the top-right of a chip or viewer. */
-function ActionStrip({ o, b }: { o: any; b: ReturnType<typeof box> }) {
+function ActionStrip({ o, b }: { o: WbItem; b: ReturnType<typeof box> }) {
   const acts = actionsOf(o);
   const cy = isChip(o) ? b.y + b.h / 2 : b.y + 14;
   return (
@@ -331,7 +334,7 @@ function ActionStrip({ o, b }: { o: any; b: ReturnType<typeof box> }) {
 }
 
 /** Draws an item, applying its rotation and mirroring around the box center. */
-export function Shape({ o, m }: any) {
+export function Shape({ o, m }: ShapeProps) {
   const body = <ShapeBody o={o} m={m} />;
   if (isArrow(o.kind) || o.kind === "tip" || !(o.rot || o.flipX || o.flipY)) return body;
   const b = box(o),
@@ -349,7 +352,7 @@ function styledSpans(text: string) {
     .split(STYLE_TOKENS)
     .filter(Boolean)
     .map((part, i) => {
-      let props: any = {};
+      let props: Record<string, string> = {};
       let body = part;
       if (/^\*\*[^*]+\*\*$/.test(part)) {
         props = { fontWeight: "700" };

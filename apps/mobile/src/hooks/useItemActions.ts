@@ -3,6 +3,7 @@ import * as ImagePicker from "expo-image-picker";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { defStyle, type Pt, type Tool } from "@/components/whiteboard/model";
 import type { EditForm } from "@/components/whiteboard/EditSheet";
+import type { HistoryEntry } from "@/hooks/useHistory";
 import type { WbItem } from "@/components/whiteboard/types";
 import { embedSize, isAudio, isPdf, isVideo, isTextFile, isImg } from "@/components/whiteboard/utils";
 
@@ -16,7 +17,7 @@ export type ItemActionDeps = {
   form: EditForm | null;
   setForm: Dispatch<SetStateAction<EditForm | null>>;
   fo?: WbItem | null;
-  push: (entry: any) => void;
+  push: (entry: HistoryEntry) => void;
   create: (isS: boolean, data: Record<string, unknown>) => Promise<{ id: string }>;
   setSel: (v: string | null) => void;
   setTool: Dispatch<SetStateAction<Tool>>;

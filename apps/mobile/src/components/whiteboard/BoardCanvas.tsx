@@ -1,5 +1,5 @@
-import { Fragment } from "react";
-import { StyleSheet, View } from "react-native";
+import { Fragment, type ReactNode } from "react";
+import { StyleSheet, View, type PanResponderInstance } from "react-native";
 import Svg, { Polygon, G, Path, Rect } from "react-native-svg";
 import { BLUE } from "@/theme/theme";
 import { useBoardTheme } from "@/components/whiteboard/BoardTheme";
@@ -7,9 +7,14 @@ import { MediaItem, hasOverlay } from "@/components/whiteboard/MediaLayer";
 import { isArrow, handlesOf } from "@/components/whiteboard/model";
 import { Shape } from "@/components/whiteboard/Shape";
 import { pathOf } from "@/components/whiteboard/utils";
+import type { Live, ToolConfig, WbItem, WbStroke } from "@/components/whiteboard/types";
+import type { Tool } from "@/components/whiteboard/model";
+import type { Camera } from "@/hooks/useCamera";
+
+type ItemMap = Map<string, WbItem>;
 
 /** Touch surface + background only. Everything visible is drawn by LayerStack and TopOverlay. */
-export function BoardCanvas({ pan, wheel }: any) {
+export function BoardCanvas({ pan, wheel }: { pan: PanResponderInstance; wheel: (e: any) => void }) {
   const T = useBoardTheme();
   return (
     <View
@@ -21,7 +26,7 @@ export function BoardCanvas({ pan, wheel }: any) {
   );
 }
 
-const zOf = (x: any) => x._creationTime ?? Infinity; // pending (not yet saved) items sit on top
+const zOf = (x: { _creationTime?: number }) => x._creationTime ?? Infinity; // pending (not yet saved) items sit on top
 const svgProps = {
   pointerEvents: "none",
   width: "100%",
@@ -31,7 +36,7 @@ const svgProps = {
 
 function useStrokeDrawing() {
   const T = useBoardTheme();
-  const line = (s: any, k: any) => (
+  const line = (s: Pick<WbStroke, "tool" | "color" | "width" | "points">, k: string | number) => (
     <Path
       key={k}
       d={pathOf(s.points)}
@@ -43,7 +48,7 @@ function useStrokeDrawing() {
       opacity={s.tool === "wood" ? 0.9 : s.tool === "marker" ? 0.4 : 1}
     />
   );
-  const grain = (s: any, k: any) =>
+  const grain = (s: Pick<WbStroke, "tool" | "width" | "points">, k: string | number) =>
     s.tool === "wood" ? (
       <Path
         key={k + "g"}
@@ -59,20 +64,32 @@ function useStrokeDrawing() {
   return { T, line, grain };
 }
 
+type Entry = { s?: WbStroke; o?: WbItem; k: string | number; z: number };
+
 /**
  * Every stroke and item is one layer, ordered by creation time (newest on top). Runs of plain
  * drawings share one SVG; a player / web view gets its own layer made of its frame (SVG) plus its
  * real view, so later items correctly cover it and it covers earlier ones.
  */
-export function LayerStack({ strokes, objs, map, cam }: any) {
+export function LayerStack({
+  strokes,
+  objs,
+  map,
+  cam,
+}: {
+  strokes: WbStroke[];
+  objs: WbItem[];
+  map: ItemMap;
+  cam: Camera;
+}) {
   const { line, grain } = useStrokeDrawing();
   const items = [
-    ...strokes.map((s: any, i: number) => ({ s, k: s._id ?? i, z: zOf(s) })),
-    ...objs.filter((o: any) => o.kind !== "tip").map((o: any) => ({ o, k: o._id, z: zOf(o) })),
+    ...strokes.map((s, i): Entry => ({ s, k: s._id ?? i, z: zOf(s) })),
+    ...objs.filter((o) => o.kind !== "tip").map((o): Entry => ({ o, k: o._id, z: zOf(o) })),
   ].sort((a, b) => (a.z === b.z ? 0 : a.z < b.z ? -1 : 1));
 
-  const layers: any[] = [];
-  let run: any[] = [];
+  const layers: ReactNode[] = [];
+  let run: Entry[] = [];
   const flush = () => {
     if (!run.length) return;
     const group = run;
@@ -81,7 +98,7 @@ export function LayerStack({ strokes, objs, map, cam }: any) {
       <Svg key={"run-" + group[0].k} {...svgProps}>
         <G transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
           {group.map((it) =>
-            it.s ? [line(it.s, it.k), grain(it.s, it.k)] : <Shape key={it.k} o={it.o} m={map} />,
+            it.s ? [line(it.s, it.k), grain(it.s, it.k)] : it.o && <Shape key={it.k} o={it.o} m={map} />,
           )}
         </G>
       </Svg>,
@@ -111,15 +128,36 @@ export function LayerStack({ strokes, objs, map, cam }: any) {
 }
 
 /** Always above every layer: hints, live previews, and the selection outline + handles. */
-export function TopOverlay({ tool, draft, c, objs, map, ghost, sb, selO, cam }: any) {
+export function TopOverlay({
+  tool,
+  draft,
+  c,
+  objs,
+  map,
+  ghost,
+  sb,
+  selO,
+  cam,
+}: {
+  tool: Tool;
+  draft: Live | null;
+  c: ToolConfig[string];
+  objs: WbItem[];
+  map: ItemMap;
+  ghost?: WbItem | null;
+  sb?: { x: number; y: number; w: number; h: number } | null;
+  selO?: WbItem | null;
+  cam: Camera;
+}) {
   const { T, line, grain } = useStrokeDrawing();
-  const pts = draft?.pts && (draft.pts.length === 2 ? [...draft.pts, ...draft.pts] : draft.pts);
+  const raw = draft && "pts" in draft ? draft.pts : undefined;
+  const pts = raw ? (raw.length === 2 ? [...raw, ...raw] : raw) : [];
   return (
     <Svg {...svgProps}>
       <G transform={`translate(${cam.x} ${cam.y}) scale(${cam.k})`}>
         {objs
-          .filter((o: any) => o.kind === "tip")
-          .map((o: any) => (
+          .filter((o) => o.kind === "tip")
+          .map((o) => (
             <Shape key={o._id} o={o} m={map} />
           ))}
         {draft?.k === "draw" && [
@@ -137,7 +175,7 @@ export function TopOverlay({ tool, draft, c, objs, map, ghost, sb, selO, cam }: 
           />
         )}
         {ghost && <Shape o={ghost} m={map} />}
-        {sb && (
+        {sb && selO && (
           <>
             {isArrow(selO.kind) || selO.kind === "tip" ? (
               <Rect

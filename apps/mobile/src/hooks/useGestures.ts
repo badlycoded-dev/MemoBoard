@@ -5,7 +5,8 @@ import { SHAPES, defStyle, isArrow, Pt, handlesOf, resized } from "@/components/
 import { actionAt, strip, segD } from "@/components/whiteboard/utils";
 import type { Live, ToolConfig, WbItem, WbStroke } from "@/components/whiteboard/types";
 import type { Tool } from "@/components/whiteboard/model";
-import type { Camera } from "@/hooks/useCamera";
+import type { Camera, Touch } from "@/hooks/useCamera";
+import type { HistoryEntry } from "@/hooks/useHistory";
 import type { EditForm } from "@/components/whiteboard/EditSheet";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
@@ -39,14 +40,14 @@ export type GestureCtx = {
   patchO: (a: { id: string; patch: Record<string, unknown> }) => Promise<unknown>;
   pinMime: Ref<string>;
   pinch: Ref<unknown>;
-  pinchFn: (touches: any[]) => void;
-  push: (entry: any) => void;
+  pinchFn: (touches: Touch[]) => void;
+  push: (entry: HistoryEntry) => void;
   rmS: (a: { id: string }) => Promise<unknown>;
   selO?: WbItem | null;
   setCam: Set<Camera>;
   setCfg: Set<ToolConfig>;
   setCtl: Set<boolean>;
-  setDraft: Set<any>;
+  setDraft: Set<Live | null>;
   setEmojiPicker: Set<boolean>;
   setGrp: Set<any>;
   setOver: Set<Record<string, Partial<WbItem>>>;

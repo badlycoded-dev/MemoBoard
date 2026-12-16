@@ -63,7 +63,7 @@ function BoardScreen() {
     [cfg, setCfg] = useState(INITIAL_TOOL_CONFIG);
   const [sel, setSelRaw] = useState<string | null>(null),
     [form, setForm] = useState<EditForm | null>(null);
-  const [draft, setDraft] = useState<any>(null),
+  const [draft, setDraft] = useState<Live | null>(null),
     [over, setOver] = useState<Record<string, any>>({}),
     [pend, setPend] = useState<any[]>([]);
   const [open, setOpen] = useState(false),
@@ -229,9 +229,10 @@ function BoardScreen() {
   const ghost =
     draft?.k === "shape"
       ? (() => {
-          const p = draft.p,
+          const p = draft.p ?? draft.s,
             ar = isArrow(tool);
           return {
+            _id: "ghost",
             kind: tool,
             x: ar ? draft.s.x : Math.min(draft.s.x, p.x),
             y: ar ? draft.s.y : Math.min(draft.s.y, p.y),

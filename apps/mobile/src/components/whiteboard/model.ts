@@ -1,3 +1,4 @@
+import type { WbItem } from "./types";
 export type Tool =
   | "select"
   | "pen"
@@ -29,7 +30,7 @@ export const defStyle = {
 };
 export type Pt = { x: number; y: number };
 export const isArrow = (k: string) => k.startsWith("arrow") || k === "line";
-export const box = (o: any) =>
+export const box = (o: WbItem) =>
   o.kind === "tip"
     ? { x: o.x, y: o.y, w: 190, h: 44 }
     : {
@@ -39,7 +40,7 @@ export const box = (o: any) =>
         h: Math.abs(o.h),
       };
 // point where a ray from o's center toward (tx,ty) leaves o's box
-export function edge(o: any, tx: number, ty: number): Pt {
+export function edge(o: WbItem, tx: number, ty: number): Pt {
   const b = box(o),
     cx = b.x + b.w / 2,
     cy = b.y + b.h / 2,
@@ -50,7 +51,7 @@ export function edge(o: any, tx: number, ty: number): Pt {
   return { x: cx + dx * s, y: cy + dy * s };
 }
 // arrow endpoints; linked ends follow their shapes
-export function ends(o: any, m: Map<string, any>) {
+export function ends(o: WbItem, m: Map<string, WbItem>) {
   let a: Pt = { x: o.x, y: o.y },
     b: Pt = { x: o.x + o.w, y: o.y + o.h };
   const f = o.fromId && m.get(o.fromId),
@@ -66,7 +67,7 @@ const dist = (p: Pt, a: Pt, b: Pt) => {
   const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l));
   return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
 };
-export const hit = (o: any, p: Pt, m: Map<string, any>) => {
+export const hit = (o: WbItem, p: Pt, m: Map<string, WbItem>) => {
   if (isArrow(o.kind)) {
     const { a, b } = ends(o, m);
     return dist(p, a, b) < 8 + o.style.sw / 2;
@@ -89,14 +90,14 @@ const rotPt = (p: Pt, c: Pt, deg: number): Pt => {
     y: c.y + dx * Math.sin(a) + dy * Math.cos(a),
   };
 };
-const centerOf = (o: any): Pt => {
+const centerOf = (o: WbItem): Pt => {
   const b = box(o);
   return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
 };
-const transformable = (o: any) => !isArrow(o.kind) && o.kind !== "tip";
+const transformable = (o: WbItem) => !isArrow(o.kind) && o.kind !== "tip";
 
 /** Maps a world point into the item's own (unrotated, unmirrored) frame. */
-export function toLocal(o: any, p: Pt): Pt {
+export function toLocal(o: WbItem, p: Pt): Pt {
   if (!transformable(o) || !(o.rot || o.flipX || o.flipY)) return p;
   const c = centerOf(o),
     q = rotPt(p, c, -(o.rot ?? 0));
@@ -104,7 +105,7 @@ export function toLocal(o: any, p: Pt): Pt {
 }
 
 /** Drag handles: 8 edge/corner points plus a rotate handle for boxes, both ends for arrows and lines. */
-function allHandles(o: any, m: Map<string, any>): { id: string; x: number; y: number }[] {
+function allHandles(o: WbItem, m: Map<string, WbItem>): { id: string; x: number; y: number }[] {
   if (isArrow(o.kind)) {
     const { a, b } = ends(o, m);
     return [
@@ -131,7 +132,7 @@ function allHandles(o: any, m: Map<string, any>): { id: string; x: number; y: nu
 }
 
 /** Geometry patch produced by dragging `handle` of item `o` to world point `p`. */
-export function resized(o: any, handle: string, p: Pt) {
+export function resized(o: WbItem, handle: string, p: Pt) {
   if (isArrow(o.kind)) {
     return handle === "start"
       ? { x: p.x, y: p.y, w: o.x + o.w - p.x, h: o.y + o.h - p.y }
@@ -171,22 +172,23 @@ export function resized(o: any, handle: string, p: Pt) {
 }
 
 /** Pins, file chips, images and links. Chips scale only from the corners (proportionally). */
-export const isPinLike = (o: any) => o.kind === "pin" || o.kind === "image" || o.kind === "link";
+export const isPinLike = (o: WbItem) => o.kind === "pin" || o.kind === "image" || o.kind === "link";
 
 /** Opened viewers (image, video, PDF, text, embed) scale from all 8 handles, like shapes. */
-export const fullScale = (o: any) => isPinLike(o) && (o.kind === "image" || !!o.showContent);
+export const fullScale = (o: WbItem) => isPinLike(o) && (o.kind === "image" || !!o.showContent);
 
 /** Images keep their aspect ratio when dragged by a corner; the side handles stretch them. */
-const keepsRatio = (o: any) => o.kind === "image" || /\.(png|jpe?g|gif|webp|bmp)$/i.test(o.file?.name ?? "");
+const keepsRatio = (o: WbItem) =>
+  o.kind === "image" || /\.(png|jpe?g|gif|webp|bmp)$/i.test(o.file?.name ?? "");
 
 /** Drag handles shown for a selected item (chips get corner handles only). */
-export function handlesOf(o: any, m: Map<string, any>) {
+export function handlesOf(o: WbItem, m: Map<string, WbItem>) {
   const all = allHandles(o, m);
   return isPinLike(o) && !fullScale(o) ? all.filter((h) => h.id.length === 2 || h.id === "rot") : all;
 }
 
 /** Rotates a line or arrow about its middle by `deg` degrees (for lines without linked ends). */
-export function rotatedLine(o: any, deg: number) {
+export function rotatedLine(o: WbItem, deg: number) {
   const c = { x: o.x + o.w / 2, y: o.y + o.h / 2 };
   const a = rotPt({ x: o.x, y: o.y }, c, deg);
   const b = rotPt({ x: o.x + o.w, y: o.y + o.h }, c, deg);

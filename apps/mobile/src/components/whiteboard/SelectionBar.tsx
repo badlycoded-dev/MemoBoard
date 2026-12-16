@@ -1,12 +1,25 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Pressable, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import type { WbItem } from "./types";
 import * as Clipboard from "expo-clipboard";
 import { BLUE } from "@/theme/theme";
 import { rotatedLine, isArrow } from "@/components/whiteboard/model";
 
 /** Floating bar under a selected item: flip, rotate, type-specific buttons, edit and delete. */
-export function SelectionBar({ visible, patchO, selO, card, hz, st, change, openEdit, del }: any) {
-  if (!visible) return null;
+type Props = {
+  visible: boolean;
+  patchO: (a: { id: string; patch: Record<string, unknown> }) => Promise<unknown>;
+  selO?: WbItem | null;
+  card: StyleProp<ViewStyle>;
+  hz: boolean;
+  st: { toolbarAnchor: string };
+  change: (o: WbItem, patch: Record<string, unknown>) => void;
+  openEdit: (o: WbItem) => void;
+  del: (o: WbItem, isS: boolean) => void;
+};
+
+export function SelectionBar({ visible, patchO, selO, card, hz, st, change, openEdit, del }: Props) {
+  if (!visible || !selO) return null;
   return (
     <View
       style={[
@@ -26,7 +39,7 @@ export function SelectionBar({ visible, patchO, selO, card, hz, st, change, open
         </Pressable>
       )}
       {(selO.kind === "pin" || selO.kind === "image") && selO.fileUrl && (
-        <Pressable onPress={() => Linking.openURL(selO.fileUrl)}>
+        <Pressable onPress={() => Linking.openURL(selO.fileUrl!)}>
           <Text style={{ color: BLUE, fontWeight: "800" }}>Open</Text>
         </Pressable>
       )}

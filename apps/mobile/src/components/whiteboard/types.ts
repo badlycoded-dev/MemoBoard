@@ -18,6 +18,7 @@ export type ItemStyle = {
  */
 export type WbItem = {
   _id: string;
+  _creationTime?: number;
   kind: string;
   x: number;
   y: number;
@@ -46,6 +47,7 @@ export type WbItem = {
 /** A pen / marker / wood stroke (`wb_strokes` row, or a temporary one while it is being saved). */
 export type WbStroke = {
   _id: string;
+  _creationTime?: number;
   tool?: string;
   color: string;
   width: number;
