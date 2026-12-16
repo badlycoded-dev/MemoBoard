@@ -1,4 +1,5 @@
-import { query, mutation } from "./_generated/server";
+import { query, mutation, QueryCtx } from "./_generated/server";
+import { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { editBoard, heldByOther, userName, viewBoard } from "./access";
@@ -7,8 +8,11 @@ import { editBoard, heldByOther, userName, viewBoard } from "./access";
 // Editing is protected by a whole-document lock (same rule as tasks: 45s without refresh = abandoned),
 // so two people never overwrite each other's text.
 
-const docOf = (ctx: any, boardId: any) =>
-  ctx.db.query("nt_docs").withIndex("by_board", (q: any) => q.eq("boardId", boardId)).unique();
+const docOf = (ctx: QueryCtx, boardId: Id<"boards">) =>
+  ctx.db
+    .query("nt_docs")
+    .withIndex("by_board", (q) => q.eq("boardId", boardId))
+    .unique();
 
 /** The document, or null when nothing was written yet / the caller can't view the board. */
 export const get = query({
@@ -24,7 +28,10 @@ export const lock = mutation({
     const uid = (await getAuthUserId(ctx))!;
     const d = await docOf(ctx, boardId);
     const mine = { lockedBy: uid, lockedName: await userName(ctx, uid), lockedAt: Date.now() };
-    if (!d) { await ctx.db.insert("nt_docs", { boardId, content: "", updatedAt: Date.now(), ...mine }); return { ok: true as const }; }
+    if (!d) {
+      await ctx.db.insert("nt_docs", { boardId, content: "", updatedAt: Date.now(), ...mine });
+      return { ok: true as const };
+    }
     if (heldByOther(d, uid)) return { ok: false as const, by: d.lockedName ?? "Someone" };
     await ctx.db.patch(d._id, mine);
     return { ok: true as const };
@@ -48,7 +55,10 @@ export const save = mutation({
     const uid = (await getAuthUserId(ctx))!;
     const d = await docOf(ctx, boardId);
     const meta = { content, updatedAt: Date.now(), updatedBy: uid };
-    if (!d) { await ctx.db.insert("nt_docs", { boardId, ...meta }); return { status: "ok" as const }; }
+    if (!d) {
+      await ctx.db.insert("nt_docs", { boardId, ...meta });
+      return { status: "ok" as const };
+    }
     if (heldByOther(d, uid)) return { status: "locked" as const, by: d.lockedName ?? "Someone" };
     await ctx.db.patch(d._id, meta);
     return { status: "ok" as const };

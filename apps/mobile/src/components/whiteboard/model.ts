@@ -138,8 +138,7 @@ export function resized(o: any, handle: string, p: Pt) {
       : { w: p.x - o.x, h: p.y - o.y };
   }
   const c = centerOf(o);
-  if (handle === "rot")
-    return { rot: Math.round((Math.atan2(p.y - c.y, p.x - c.x) * 180) / Math.PI + 90) };
+  if (handle === "rot") return { rot: Math.round((Math.atan2(p.y - c.y, p.x - c.x) * 180) / Math.PI + 90) };
   const q = rotPt(p, c, -(o.rot ?? 0)),
     b = box(o);
   if (isPinLike(o)) {

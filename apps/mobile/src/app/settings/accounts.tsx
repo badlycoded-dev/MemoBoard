@@ -25,7 +25,15 @@ function Body() {
   const [confirmPw, setConfirmPw] = useState(false);
   const [delDlg, setDelDlg] = useState(false);
   const pwField = (k: keyof typeof pw, placeholder: string) => (
-    <PasswordInput value={pw[k]} onChangeText={(v) => setPw({ ...pw, [k]: v })} placeholder={placeholder} color={T.text} bg={T.card} border={T.border} muted="#98A2B3" />
+    <PasswordInput
+      value={pw[k]}
+      onChangeText={(v) => setPw({ ...pw, [k]: v })}
+      placeholder={placeholder}
+      color={T.text}
+      bg={T.card}
+      border={T.border}
+      muted="#98A2B3"
+    />
   );
   const ask = () => {
     if (!pw.current) return setMsg({ ok: false, text: "Enter your current password." });
@@ -40,19 +48,44 @@ function Body() {
       setPw({ current: "", next: "", again: "" });
       setMsg({ ok: true, text: "Password changed. Your other devices were signed out." });
     } catch (e: any) {
-      setMsg({ ok: false, text: String(e?.message ?? e).replace(/^.*Error:\s*/, "").split("\n")[0] });
+      setMsg({
+        ok: false,
+        text: String(e?.message ?? e)
+          .replace(/^.*Error:\s*/, "")
+          .split("\n")[0],
+      });
     }
   };
   const btn = (label: string, on: () => void, color: string) => (
-    <Pressable onPress={on} style={{ padding: 14, borderRadius: 12, alignItems: "center", backgroundColor: color }}><Text style={{ color: "#fff", fontWeight: "800" }}>{label}</Text></Pressable>
+    <Pressable
+      onPress={on}
+      style={{ padding: 14, borderRadius: 12, alignItems: "center", backgroundColor: color }}
+    >
+      <Text style={{ color: "#fff", fontWeight: "800" }}>{label}</Text>
+    </Pressable>
   );
   return (
     <>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-        <Pressable onPress={() => changeAvatar()}><Avatar uri={me?.image} name={me?.name ?? me?.email} size={64} /></Pressable>
+        <Pressable onPress={() => changeAvatar()}>
+          <Avatar uri={me?.image} name={me?.name ?? me?.email} size={64} />
+        </Pressable>
         <View style={{ flex: 1, gap: 6 }}>
-          <TextInput value={name ?? me?.name ?? ""} onChangeText={setName} onBlur={() => name !== null && name.trim() && update({ name: name.trim() })}
-            placeholder="Your name" placeholderTextColor="#98A2B3" style={{ color: T.text, backgroundColor: T.card, borderColor: T.border, borderWidth: 1, borderRadius: 10, padding: 10 }} />
+          <TextInput
+            value={name ?? me?.name ?? ""}
+            onChangeText={setName}
+            onBlur={() => name !== null && name.trim() && update({ name: name.trim() })}
+            placeholder="Your name"
+            placeholderTextColor="#98A2B3"
+            style={{
+              color: T.text,
+              backgroundColor: T.card,
+              borderColor: T.border,
+              borderWidth: 1,
+              borderRadius: 10,
+              padding: 10,
+            }}
+          />
           <Text style={{ color: T.text, opacity: 0.6 }}>{me?.email}</Text>
         </View>
       </View>
@@ -72,14 +105,41 @@ function Body() {
       <Heading text="Danger zone" />
       {btn("Delete account", () => setDelDlg(true), "#B42318")}
 
-      <ConfirmDialog visible={confirmPw} title="Change your password?" body="Your other devices will be signed out." confirm="Change" onConfirm={doChange} onClose={() => setConfirmPw(false)} />
+      <ConfirmDialog
+        visible={confirmPw}
+        title="Change your password?"
+        body="Your other devices will be signed out."
+        confirm="Change"
+        onConfirm={doChange}
+        onClose={() => setConfirmPw(false)}
+      />
       <Dialog visible={delDlg} onClose={() => setDelDlg(false)}>
         {delDlg && (
           <>
             <Text style={{ color: T.text, fontSize: 18, fontWeight: "800" }}>Delete your account?</Text>
-            <Text style={{ color: T.text, opacity: 0.7 }}>You will be signed out everywhere and lose access to your boards. Your boards are kept (suspended) for a limited time, then removed.</Text>
-            <HoldToDelete onDone={async () => { setDelDlg(false); await deleteAccount(); signOut().catch(() => {}); }} />
-            <Pressable onPress={() => setDelDlg(false)} style={{ padding: 12, borderRadius: 10, alignItems: "center", borderWidth: 1, borderColor: T.border }}><Text style={{ color: T.text, fontWeight: "700" }}>Cancel</Text></Pressable>
+            <Text style={{ color: T.text, opacity: 0.7 }}>
+              You will be signed out everywhere and lose access to your boards. Your boards are kept
+              (suspended) for a limited time, then removed.
+            </Text>
+            <HoldToDelete
+              onDone={async () => {
+                setDelDlg(false);
+                await deleteAccount();
+                signOut().catch(() => {});
+              }}
+            />
+            <Pressable
+              onPress={() => setDelDlg(false)}
+              style={{
+                padding: 12,
+                borderRadius: 10,
+                alignItems: "center",
+                borderWidth: 1,
+                borderColor: T.border,
+              }}
+            >
+              <Text style={{ color: T.text, fontWeight: "700" }}>Cancel</Text>
+            </Pressable>
           </>
         )}
       </Dialog>
@@ -87,5 +147,9 @@ function Body() {
   );
 }
 export default function AccountSettings() {
-  return <SettingsScreen title="Account"><Body /></SettingsScreen>;
+  return (
+    <SettingsScreen title="Account">
+      <Body />
+    </SettingsScreen>
+  );
 }

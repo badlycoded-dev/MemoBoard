@@ -11,7 +11,17 @@ export function OfflineBanner() {
   const ins = useSafeAreaInsets();
   if (online) return null;
   return (
-    <View style={{ backgroundColor: "#000", paddingTop: ins.top + 6, paddingBottom: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+    <View
+      style={{
+        backgroundColor: "#000",
+        paddingTop: ins.top + 6,
+        paddingBottom: 8,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 8,
+      }}
+    >
       <MaterialCommunityIcons name="cloud-off-outline" size={18} color="#fff" />
       <Text style={{ color: "#fff", fontSize: 14 }}>No internet connection</Text>
     </View>

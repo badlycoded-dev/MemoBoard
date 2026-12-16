@@ -30,9 +30,7 @@ export const segD = (p: Pt, a: Pt, b: Pt) => {
 };
 
 export const isTextFile = (n: string) =>
-  /^(txt|md|log|json|csv|js|ts|tsx|jsx|py|java|c|cpp|cs|go|rs|html|css|xml|yml|yaml|sh|sql)$/.test(
-    ext(n),
-  );
+  /^(txt|md|log|json|csv|js|ts|tsx|jsx|py|java|c|cpp|cs|go|rs|html|css|xml|yml|yaml|sh|sql)$/.test(ext(n));
 
 /** True while a pin is drawn as a compact file chip (its content is hidden). */
 export const isAudio = (n: string) => /^(mp3|wav|ogg|m4a|aac|flac)$/.test(ext(n));
@@ -53,9 +51,7 @@ export type Act = "delete" | "edit" | "download" | "copy" | "open";
 const isCodeLike = (o: any) =>
   o.kind === "code" || (o.kind === "pin" && !isChip(o) && isTextFile(o.file?.name ?? ""));
 const isViewer = (o: any) =>
-  o.kind === "code" ||
-  o.kind === "image" ||
-  ((o.kind === "pin" || o.kind === "link") && !isChip(o));
+  o.kind === "code" || o.kind === "image" || ((o.kind === "pin" || o.kind === "link") && !isChip(o));
 
 /** Buttons shown on a file chip or media/code view, listed from the right edge inwards. */
 export const actionsOf = (o: any): Act[] => {
@@ -105,8 +101,4 @@ export const embedHtml = (url: string): string | null => {
 
 /** Item size (incl. 36px header) that fits the embed without cropping. */
 export const embedSize = (url: string) =>
-  youtubeId(url)
-    ? { w: 560, h: 352 }
-    : embedHtml(url)
-      ? { w: 420, h: 720 }
-      : { w: 520, h: 460 };
+  youtubeId(url) ? { w: 560, h: 352 } : embedHtml(url) ? { w: 420, h: 720 } : { w: 520, h: 460 };

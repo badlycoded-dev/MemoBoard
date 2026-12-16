@@ -109,7 +109,7 @@ export function useGestures(ctx: any) {
     }
     if (!items.length) return;
     const tmps = pieces.map((d) => ({ _id: "t" + Math.random(), ...d, isS: true }));
-    setPend((v) => [...v, ...tmps]);
+    setPend((v: any[]) => [...v, ...tmps]);
     try {
       for (const d of pieces)
         items.push({
@@ -119,7 +119,7 @@ export function useGestures(ctx: any) {
           data: d,
         });
     } finally {
-      setPend((v) => v.filter((x) => !tmps.includes(x)));
+      setPend((v: any[]) => v.filter((x: any) => !tmps.includes(x)));
     }
     push({ op: "batch", items });
   };
@@ -129,11 +129,7 @@ export function useGestures(ctx: any) {
     for (const s of strokes) {
       if (s.isS) continue;
       for (let i = 0; i < s.points.length - 2; i += 2) {
-        const d = segD(
-          p,
-          { x: s.points[i], y: s.points[i + 1] },
-          { x: s.points[i + 2], y: s.points[i + 3] },
-        );
+        const d = segD(p, { x: s.points[i], y: s.points[i + 1] }, { x: s.points[i + 2], y: s.points[i + 3] });
         if (d < bd) {
           bd = d;
           best = s.color;
@@ -210,8 +206,8 @@ export function useGestures(ctx: any) {
     else if (L.k === "cut") L.pts.push(Math.round(p.x), Math.round(p.y));
     else if (L.k === "pan") setCam({ ...L.c, x: L.c.x + sp.x - L.s.x, y: L.c.y + sp.y - L.s.y });
     else if (L.k === "move")
-      setOver((v) => ({ ...v, [L.id]: { x: L.o.x + p.x - L.s.x, y: L.o.y + p.y - L.s.y } }));
-    else if (L.k === "resize") setOver((v) => ({ ...v, [L.id]: resized(L.o, L.handle, p) }));
+      setOver((v: any) => ({ ...v, [L.id]: { x: L.o.x + p.x - L.s.x, y: L.o.y + p.y - L.s.y } }));
+    else if (L.k === "resize") setOver((v: any) => ({ ...v, [L.id]: resized(L.o, L.handle, p) }));
     L.p = p;
     setDraft({ ...L });
   };
@@ -283,8 +279,7 @@ export function useGestures(ctx: any) {
       if (!patch) {
         if (L.k === "move" && actionTap(L.o, L.s)) return;
         const now = Date.now();
-        if (L.k === "move" && lastTap.current.id === L.id && now - lastTap.current.t < 350)
-          openEdit(L.o);
+        if (L.k === "move" && lastTap.current.id === L.id && now - lastTap.current.t < 350) openEdit(L.o);
         lastTap.current = { id: L.id, t: now };
         return;
       }
@@ -295,7 +290,7 @@ export function useGestures(ctx: any) {
         after: patch,
       });
       await patchO({ id: L.id, patch });
-      setOver((v) => {
+      setOver((v: any) => {
         const n = { ...v };
         delete n[L.id];
         return n;

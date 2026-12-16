@@ -12,7 +12,11 @@ export function useChangeAvatar() {
     if (r.canceled) return;
     const a = r.assets[0];
     const blob = await (await fetch(a.uri)).blob();
-    const res = await fetch(await uploadUrl(), { method: "POST", headers: { "Content-Type": a.mimeType ?? "image/jpeg" }, body: blob });
+    const res = await fetch(await uploadUrl(), {
+      method: "POST",
+      headers: { "Content-Type": a.mimeType ?? "image/jpeg" },
+      body: blob,
+    });
     const url = await urlOf({ storageId: (await res.json()).storageId });
     if (url) await update({ image: url });
   };

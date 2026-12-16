@@ -41,8 +41,12 @@ function BoardScreen() {
   // Loaded page by page; the effect keeps pulling pages until the board is complete.
   const strokesQ = usePaginatedQuery(api.strokes.list, args, { initialNumItems: 100 });
   const objsQ = usePaginatedQuery(api.objects.list, args, { initialNumItems: 100 });
-  useEffect(() => { if (strokesQ.status === "CanLoadMore") strokesQ.loadMore(200); }, [strokesQ.status, strokesQ.results.length]);
-  useEffect(() => { if (objsQ.status === "CanLoadMore") objsQ.loadMore(200); }, [objsQ.status, objsQ.results.length]);
+  useEffect(() => {
+    if (strokesQ.status === "CanLoadMore") strokesQ.loadMore(200);
+  }, [strokesQ.status, strokesQ.results.length]);
+  useEffect(() => {
+    if (objsQ.status === "CanLoadMore") objsQ.loadMore(200);
+  }, [objsQ.status, objsQ.results.length]);
   const strokesRaw: any[] = strokesQ.results;
   const objsRaw: any[] = objsQ.results;
   const rawAddS: any = useMutation(api.strokes.add),
@@ -59,9 +63,12 @@ function BoardScreen() {
   const ro = board?.role === "viewer";
   const roRef = useRef(false);
   roRef.current = ro;
-  const blocked = () => roRef.current, onErr = () => setNote("You can't edit this board.");
-  const addS = useGuard(rawAddS, blocked, onErr), rmS = useGuard(rawRmS, blocked, onErr);
-  const addO = useGuard(rawAddO, blocked, onErr), rmO = useGuard(rawRmO, blocked, onErr);
+  const blocked = () => roRef.current,
+    onErr = () => setNote("You can't edit this board.");
+  const addS = useGuard(rawAddS, blocked, onErr),
+    rmS = useGuard(rawRmS, blocked, onErr);
+  const addO = useGuard(rawAddO, blocked, onErr),
+    rmO = useGuard(rawRmO, blocked, onErr);
   // Edits are sent one at a time per object with the updatedAt the client last saw, so the server
   // can tell a real conflict (saved as a draft) from our own consecutive edits.
   const objsRef = useRef<any[]>([]);
@@ -72,22 +79,25 @@ function BoardScreen() {
   const chain = useRef(new Map<string, Promise<any>>());
   const patchO: any = useRef((a: any) => {
     if (roRef.current) return Promise.resolve(null);
-    const next = (chain.current.get(a.id) ?? Promise.resolve()).catch(() => {}).then(async () => {
-      const cached = objsRef.current.find((o) => o._id === a.id)?.updatedAt;
-      const mine = seen.current.get(a.id);
-      const base = mine !== undefined && mine >= (cached ?? 0) ? mine : cached;
-      try {
-        const r = await rawRef.current({ ...a, base });
-        if (r?.status === "ok") seen.current.set(a.id, r.updatedAt);
-        else if (r?.status === "locked") setNote(`${r.by} is editing this item`);
-        else if (r?.status === "draft") setNote("Someone changed this item first. Your edit was saved as a draft.");
-        else if (r?.status === "draft_full") setNote("Draft limit reached (5). Discard a draft first.");
-        return r;
-      } catch {
-        setNote("You can't edit this board.");
-        return null;
-      }
-    });
+    const next = (chain.current.get(a.id) ?? Promise.resolve())
+      .catch(() => {})
+      .then(async () => {
+        const cached = objsRef.current.find((o) => o._id === a.id)?.updatedAt;
+        const mine = seen.current.get(a.id);
+        const base = mine !== undefined && mine >= (cached ?? 0) ? mine : cached;
+        try {
+          const r = await rawRef.current({ ...a, base });
+          if (r?.status === "ok") seen.current.set(a.id, r.updatedAt);
+          else if (r?.status === "locked") setNote(`${r.by} is editing this item`);
+          else if (r?.status === "draft")
+            setNote("Someone changed this item first. Your edit was saved as a draft.");
+          else if (r?.status === "draft_full") setNote("Draft limit reached (5). Discard a draft first.");
+          return r;
+        } catch {
+          setNote("You can't edit this board.");
+          return null;
+        }
+      });
     chain.current.set(a.id, next);
     return next;
   }).current;
@@ -134,9 +144,7 @@ function BoardScreen() {
     ...pend.filter((p) => p.isS),
   ];
   const objs: any[] = [
-    ...objsRaw
-      .filter((o: any) => !gone.current.has(o._id))
-      .map((o: any) => ({ ...o, ...over[o._id] })),
+    ...objsRaw.filter((o: any) => !gone.current.has(o._id)).map((o: any) => ({ ...o, ...over[o._id] })),
     ...pend.filter((p) => !p.isS),
   ];
   const map = new Map(objs.map((o) => [o._id, o]));
@@ -148,7 +156,10 @@ function BoardScreen() {
     if (lockedByOther(o, me?._id)) return setNote(`${o.lockedName ?? "Someone"} is editing this item`);
     setSelRaw(v);
   };
-  useLock(!ro && selO && !String(selO._id).startsWith("t0") ? selO._id : null, lockO, unlockO, (by) => { setSelRaw(null); setNote(`${by} is editing this item`); });
+  useLock(!ro && selO && !String(selO._id).startsWith("t0") ? selO._id : null, lockO, unlockO, (by) => {
+    setSelRaw(null);
+    setNote(`${by} is editing this item`);
+  });
   const top = (p: Pt, noArrow = false) =>
     [...objs].reverse().find((o) => !(noArrow && isArrow(o.kind)) && hit(o, p, map));
   const history = useHistory({ addS, rmS, addO, rmO, patchO, boardId: board?._id, gone });
@@ -299,55 +310,67 @@ function BoardScreen() {
         topInset={ins.top}
         onBack={() => router.replace("/")}
         onSettings={() => router.push("/settings?from=whiteboards" as any)}
-        right={board ? <CollabBar boardId={board._id} publicId={board.publicId} ownerId={board.ownerId} role={board.role} editing={selO?.kind} drafts onNote={setNote} /> : undefined}
+        right={
+          board ? (
+            <CollabBar
+              boardId={board._id}
+              publicId={board.publicId}
+              ownerId={board.ownerId}
+              role={board.role}
+              editing={selO?.kind}
+              drafts
+              onNote={setNote}
+            />
+          ) : undefined
+        }
       />
       <Toast note={note} onNote={setNote} />
 
       {!ro && (
-      <Toolbar
-        tool={tool}
-        cfg={cfg}
-        zoomPct={Math.round(cam.k * 100)}
-        canUndo={history.canUndo}
-        canRedo={history.canRedo}
-        top0={ins.top + 60}
-        safe={{ left: ins.left, right: ins.right, bottom: ins.bottom }}
-        anchor={st.toolbarAnchor}
-        horizontal={hz}
-        showFull={st.showFullToolbar}
-        menu={{ open, setOpen, group: grp, setGroup: setGrp, sheet, setSheet }}
-        actions={{
-          setTool,
-          undo: history.undo,
-          redo: history.redo,
-          addText,
-          addTip,
-          addCode,
-          addPin,
-          openEmoji: () => setEmojiPicker(true),
-          pickPin: (mime: string) => {
-            pinMime.current = mime;
-            setTool("pin");
-          },
-          setZoom,
-          setColor,
-          setWidth: (width: number) => setCfg({ ...cfg, [tool]: { ...c, width } }),
-        }}
-      />
+        <Toolbar
+          tool={tool}
+          cfg={cfg}
+          zoomPct={Math.round(cam.k * 100)}
+          canUndo={history.canUndo}
+          canRedo={history.canRedo}
+          top0={ins.top + 60}
+          safe={{ left: ins.left, right: ins.right, bottom: ins.bottom }}
+          anchor={st.toolbarAnchor}
+          horizontal={hz}
+          showFull={st.showFullToolbar}
+          menu={{ open, setOpen, group: grp, setGroup: setGrp, sheet, setSheet }}
+          actions={{
+            setTool,
+            undo: history.undo,
+            redo: history.redo,
+            addText,
+            addTip,
+            addCode,
+            addPin,
+            openEmoji: () => setEmojiPicker(true),
+            pickPin: (mime: string) => {
+              pinMime.current = mime;
+              setTool("pin");
+            },
+            setZoom,
+            setColor,
+            setWidth: (width: number) => setCfg({ ...cfg, [tool]: { ...c, width } }),
+          }}
+        />
       )}
 
       {!ro && (
-      <SelectionBar
-        visible={!!selO && tool === "select" && !form}
-        selO={selO}
-        card={card}
-        hz={hz}
-        st={st}
-        change={change}
-        openEdit={openEdit}
-        del={del}
-        patchO={patchO}
-      />
+        <SelectionBar
+          visible={!!selO && tool === "select" && !form}
+          selO={selO}
+          card={card}
+          hz={hz}
+          st={st}
+          change={change}
+          openEdit={openEdit}
+          del={del}
+          patchO={patchO}
+        />
       )}
 
       <EmojiPicker
@@ -370,18 +393,18 @@ function BoardScreen() {
         }}
       />
       {!ro && (
-      <EditSheet
-        form={form}
-        setForm={setForm}
-        file={fo?.file}
-        onSave={save}
-        onDelete={() => {
-          del(form.o, false);
-          setForm(null);
-        }}
-        onAttach={attach}
-        onLoadText={loadText}
-      />
+        <EditSheet
+          form={form}
+          setForm={setForm}
+          file={fo?.file}
+          onSave={save}
+          onDelete={() => {
+            del(form.o, false);
+            setForm(null);
+          }}
+          onAttach={attach}
+          onLoadText={loadText}
+        />
       )}
     </View>
   );

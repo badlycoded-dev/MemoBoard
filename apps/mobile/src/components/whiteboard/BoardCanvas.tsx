@@ -22,7 +22,12 @@ export function BoardCanvas({ pan, wheel }: any) {
 }
 
 const zOf = (x: any) => x._creationTime ?? Infinity; // pending (not yet saved) items sit on top
-const svgProps = { pointerEvents: "none", width: "100%", height: "100%", style: StyleSheet.absoluteFill } as any;
+const svgProps = {
+  pointerEvents: "none",
+  width: "100%",
+  height: "100%",
+  style: StyleSheet.absoluteFill,
+} as any;
 
 function useStrokeDrawing() {
   const T = useBoardTheme();
@@ -98,7 +103,11 @@ export function LayerStack({ strokes, objs, map, cam }: any) {
     } else run.push(it);
   }
   flush();
-  return <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>{layers}</View>;
+  return (
+    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+      {layers}
+    </View>
+  );
 }
 
 /** Always above every layer: hints, live previews, and the selection outline + handles. */

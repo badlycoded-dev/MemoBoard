@@ -1,3 +1,4 @@
+/** Whiteboard pen strokes: paginated list, add, per-user undo, clear in batches. */
 import { query, mutation, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { paginationOptsValidator } from "convex/server";
@@ -15,7 +16,13 @@ export const list = query({
     (await viewBoard(ctx, boardId)) ? byBoard(ctx, boardId).paginate(paginationOpts) : noPage,
 });
 export const add = mutation({
-  args: { boardId: v.id("boards"), tool: v.optional(v.string()), color: v.string(), width: v.number(), points: v.array(v.number()) },
+  args: {
+    boardId: v.id("boards"),
+    tool: v.optional(v.string()),
+    color: v.string(),
+    width: v.number(),
+    points: v.array(v.number()),
+  },
   handler: async (ctx, a) => {
     await editBoard(ctx, a.boardId);
     const userId = (await getAuthUserId(ctx))!;
@@ -28,7 +35,11 @@ export const undo = mutation({
   handler: async (ctx, { boardId }) => {
     await editBoard(ctx, boardId);
     const userId = (await getAuthUserId(ctx))!;
-    const s = await ctx.db.query("wb_strokes").withIndex("by_board_user", (q) => q.eq("boardId", boardId).eq("userId", userId)).order("desc").first();
+    const s = await ctx.db
+      .query("wb_strokes")
+      .withIndex("by_board_user", (q) => q.eq("boardId", boardId).eq("userId", userId))
+      .order("desc")
+      .first();
     if (s) await ctx.db.delete(s._id);
   },
 });

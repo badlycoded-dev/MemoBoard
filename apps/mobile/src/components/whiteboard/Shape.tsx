@@ -1,13 +1,4 @@
-import {
-  TSpan,
-  G,
-  Ellipse,
-  Image as SvgImage,
-  Line,
-  Polygon,
-  Rect,
-  Text as SText,
-} from "react-native-svg";
+import { TSpan, G, Ellipse, Image as SvgImage, Line, Polygon, Rect, Text as SText } from "react-native-svg";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { BLUE } from "@/theme/theme";
@@ -53,15 +44,7 @@ function ShapeBody({ o, m }: any) {
     if (o.hidden) {
       return (
         <>
-          <Ellipse
-            cx={an.x}
-            cy={an.y}
-            rx={16}
-            ry={16}
-            fill="#FFF4CC"
-            stroke="#F5B301"
-            strokeWidth={2}
-          />
+          <Ellipse cx={an.x} cy={an.y} rx={16} ry={16} fill="#FFF4CC" stroke="#F5B301" strokeWidth={2} />
           <SIcon name="lightbulb-on-outline" x={an.x} y={an.y + 6} size={18} fill="#B7791F" />
         </>
       );
@@ -89,13 +72,7 @@ function ShapeBody({ o, m }: any) {
           strokeWidth={1.5}
         />
         <SIcon name="lightbulb-on-outline" x={o.x + 22} y={o.y + 28} size={18} fill="#B7791F" />
-        <SText
-          x={o.x + 40}
-          y={o.y + 27}
-          fontSize={s.fs}
-          fill={s.tc}
-          fontWeight={s.bold ? "700" : "400"}
-        >
+        <SText x={o.x + 40} y={o.y + 27} fontSize={s.fs} fill={s.tc} fontWeight={s.bold ? "700" : "400"}>
           {styledSpans(String(o.text ?? "").slice(0, 22))}
         </SText>
       </>
@@ -129,15 +106,7 @@ function ShapeBody({ o, m }: any) {
     const maxChars = Math.max(6, Math.floor((b.w - 120) / 7));
     return (
       <>
-        <Rect
-          x={b.x}
-          y={b.y}
-          width={b.w}
-          height={b.h}
-          rx={s.r ?? b.h / 2}
-          fill="#F2F4F7"
-          stroke="#D0D5DD"
-        />
+        <Rect x={b.x} y={b.y} width={b.w} height={b.h} rx={s.r ?? b.h / 2} fill="#F2F4F7" stroke="#D0D5DD" />
         <SText x={b.x + 14} y={my + 7} fontSize={20}>
           {fileIcon(name)}
         </SText>
@@ -261,27 +230,13 @@ function ShapeBody({ o, m }: any) {
       {o.kind === "ellipse" ? (
         <Ellipse cx={b.x + b.w / 2} cy={b.y + b.h / 2} rx={b.w / 2} ry={b.h / 2} {...cp} />
       ) : o.kind === "triangle" ? (
-        <Polygon
-          points={`${b.x + b.w / 2},${b.y} ${b.x + b.w},${b.y + b.h} ${b.x},${b.y + b.h}`}
-          {...cp}
-        />
+        <Polygon points={`${b.x + b.w / 2},${b.y} ${b.x + b.w},${b.y + b.h} ${b.x},${b.y + b.h}`} {...cp} />
       ) : (
-        <Rect
-          x={b.x}
-          y={b.y}
-          width={b.w}
-          height={b.h}
-          rx={s.r ?? (o.kind === "round" ? 18 : 0)}
-          {...cp}
-        />
+        <Rect x={b.x} y={b.y} width={b.w} height={b.h} rx={s.r ?? (o.kind === "round" ? 18 : 0)} {...cp} />
       )}
       {o.text ? tx(b.x + b.w / 2, b.y + b.h / 2) : null}
-      {o.code ? (
-        <SIcon name="code-tags" x={b.x + b.w - 20} y={b.y - 6} size={15} fill="#2848E0" />
-      ) : null}
-      {o.fileUrl ? (
-        <SIcon name="paperclip" x={b.x + b.w - 6} y={b.y - 6} size={15} fill="#667085" />
-      ) : null}
+      {o.code ? <SIcon name="code-tags" x={b.x + b.w - 20} y={b.y - 6} size={15} fill="#2848E0" /> : null}
+      {o.fileUrl ? <SIcon name="paperclip" x={b.x + b.w - 6} y={b.y - 6} size={15} fill="#667085" /> : null}
     </>
   );
 }
@@ -306,14 +261,7 @@ function SIcon({
   const code = MaterialCommunityIcons.glyphMap[name] as unknown as number;
   if (!code) return null;
   return (
-    <SText
-      x={x}
-      y={y}
-      fontFamily="material-community"
-      fontSize={size}
-      fill={fill}
-      textAnchor="middle"
-    >
+    <SText x={x} y={y} fontFamily="material-community" fontSize={size} fill={fill} textAnchor="middle">
       {String.fromCodePoint(code)}
     </SText>
   );

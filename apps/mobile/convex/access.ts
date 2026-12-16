@@ -1,3 +1,4 @@
+/** Access rules shared by every module: roles (owner/editor/viewer), who can view/edit a board, editing locks, patch cleaning. */
 import { QueryCtx, MutationCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -10,7 +11,10 @@ export async function roleOf(ctx: Ctx, b: Doc<"boards"> | null): Promise<Role | 
   const uid = await getAuthUserId(ctx);
   if (!b || !uid) return null;
   if (b.ownerId === uid) return "owner";
-  const m = await ctx.db.query("board_members").withIndex("by_board_user", (q) => q.eq("boardId", b._id).eq("userId", uid)).unique();
+  const m = await ctx.db
+    .query("board_members")
+    .withIndex("by_board_user", (q) => q.eq("boardId", b._id).eq("userId", uid))
+    .unique();
   return m?.role ?? null;
 }
 /** Owner or member always; everyone else only when the board is link-shared or public. */

@@ -1,18 +1,27 @@
+import { MONO_FONT } from "@/services/platform";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import { useRef, useState } from "react";
-import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { ext, isAudio, isImg, isTextFile, isVideo } from "@/components/whiteboard/utils";
 import { Markdown, mdPalette } from "./Markdown";
 
 type Icon = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
-const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "ui-monospace, Consolas, monospace" });
+const MONO = MONO_FONT;
 
 /** Write / Preview markdown editor with a formatting + import toolbar. `upload` stores a picked
  *  file and returns its public URL. */
 export function MarkdownEditor({
-  value, onChange, upload, dark = false,
-}: { value: string; onChange: (v: string) => void; upload: (a: DocumentPicker.DocumentPickerAsset) => Promise<string>; dark?: boolean }) {
+  value,
+  onChange,
+  upload,
+  dark = false,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  upload: (a: DocumentPicker.DocumentPickerAsset) => Promise<string>;
+  dark?: boolean;
+}) {
   const p = mdPalette(dark);
   const [tab, setTab] = useState<"write" | "preview">("write");
   const [busy, setBusy] = useState(false);
@@ -47,9 +56,16 @@ export function MarkdownEditor({
           continue;
         }
         const url = await upload(a);
-        parts.push(isImg(a.name) || isVideo(a.name) || isAudio(a.name) ? `![${a.name}](${url})` : `[📦 ${a.name}](${url})`);
+        parts.push(
+          isImg(a.name) || isVideo(a.name) || isAudio(a.name)
+            ? `![${a.name}](${url})`
+            : `[📦 ${a.name}](${url})`,
+        );
       }
-      const md = mode === "gallery" ? "\n```gallery\n" + parts.join("\n") + "\n```\n" : "\n" + parts.join("\n\n") + "\n";
+      const md =
+        mode === "gallery"
+          ? "\n```gallery\n" + parts.join("\n") + "\n```\n"
+          : "\n" + parts.join("\n\n") + "\n";
       put(md);
     } finally {
       setBusy(false);
@@ -74,18 +90,48 @@ export function MarkdownEditor({
   ];
 
   return (
-    <View style={{ borderWidth: 1, borderColor: p.border, borderRadius: 10, overflow: "hidden", backgroundColor: p.surface }}>
-      <View style={{ flexDirection: "row", backgroundColor: p.head, borderBottomWidth: 1, borderBottomColor: p.border }}>
+    <View
+      style={{
+        borderWidth: 1,
+        borderColor: p.border,
+        borderRadius: 10,
+        overflow: "hidden",
+        backgroundColor: p.surface,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          backgroundColor: p.head,
+          borderBottomWidth: 1,
+          borderBottomColor: p.border,
+        }}
+      >
         {(["write", "preview"] as const).map((t) => (
-          <Pressable key={t} onPress={() => setTab(t)} style={{ paddingHorizontal: 14, paddingVertical: 9, borderBottomWidth: 2, borderBottomColor: tab === t ? "#F78166" : "transparent" }}>
-            <Text style={{ color: p.text, fontWeight: tab === t ? "700" : "400" }}>{t === "write" ? "Write" : "Preview"}</Text>
+          <Pressable
+            key={t}
+            onPress={() => setTab(t)}
+            style={{
+              paddingHorizontal: 14,
+              paddingVertical: 9,
+              borderBottomWidth: 2,
+              borderBottomColor: tab === t ? "#F78166" : "transparent",
+            }}
+          >
+            <Text style={{ color: p.text, fontWeight: tab === t ? "700" : "400" }}>
+              {t === "write" ? "Write" : "Preview"}
+            </Text>
           </Pressable>
         ))}
         {busy && <ActivityIndicator style={{ marginLeft: 8 }} />}
       </View>
       {tab === "write" ? (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ borderBottomWidth: 1, borderBottomColor: p.border }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ borderBottomWidth: 1, borderBottomColor: p.border }}
+          >
             {tools.map(([icon, on]) => (
               <Pressable key={icon} onPress={on} style={{ padding: 8 }}>
                 <MaterialCommunityIcons name={icon} size={20} color={p.muted} />
@@ -99,7 +145,14 @@ export function MarkdownEditor({
             onSelectionChange={(e) => (sel.current = e.nativeEvent.selection)}
             placeholder="Write markdown… tables, links, code, task lists, files, galleries"
             placeholderTextColor={p.muted}
-            style={{ color: p.text, minHeight: 220, padding: 12, fontFamily: MONO, fontSize: 14, textAlignVertical: "top" }}
+            style={{
+              color: p.text,
+              minHeight: 220,
+              padding: 12,
+              fontFamily: MONO,
+              fontSize: 14,
+              textAlignVertical: "top",
+            }}
           />
         </>
       ) : (

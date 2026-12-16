@@ -1,3 +1,4 @@
+/** Boards of all kinds (whiteboard, task, note): list, create, rename, access level, delete (children are purged in batches). */
 import { query, mutation, internalMutation, MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
@@ -15,16 +16,37 @@ export const list = query({
   handler: async (ctx) => {
     const uid = await getAuthUserId(ctx);
     if (!uid) return [];
-    const owned = (await ctx.db.query("boards").withIndex("by_owner", (q) => q.eq("ownerId", uid)).order("desc").take(200)).map((b) => ({ ...b, role: "owner" as const }));
-    const ms = await ctx.db.query("board_members").withIndex("by_user", (q) => q.eq("userId", uid)).take(200);
-    const shared = (await Promise.all(ms.map(async (m) => { const b = await ctx.db.get(m.boardId); if (!b || b.access === 1) return null; const o: any = await ctx.db.get(b.ownerId as any); return { ...b, role: m.role, ownerName: o?.name ?? o?.email ?? "Someone" }; }))).filter((b) => b !== null);
+    const owned = (
+      await ctx.db
+        .query("boards")
+        .withIndex("by_owner", (q) => q.eq("ownerId", uid))
+        .order("desc")
+        .take(200)
+    ).map((b) => ({ ...b, role: "owner" as const }));
+    const ms = await ctx.db
+      .query("board_members")
+      .withIndex("by_user", (q) => q.eq("userId", uid))
+      .take(200);
+    const shared = (
+      await Promise.all(
+        ms.map(async (m) => {
+          const b = await ctx.db.get(m.boardId);
+          if (!b || b.access === 1) return null;
+          const o: any = await ctx.db.get(b.ownerId as any);
+          return { ...b, role: m.role, ownerName: o?.name ?? o?.email ?? "Someone" };
+        }),
+      )
+    ).filter((b) => b !== null);
     return [...owned, ...shared];
   },
 });
 export const byPublicId = query({
   args: { publicId: v.string() },
   handler: async (ctx, { publicId }) => {
-    const b = await ctx.db.query("boards").withIndex("by_public", (q) => q.eq("publicId", publicId)).unique();
+    const b = await ctx.db
+      .query("boards")
+      .withIndex("by_public", (q) => q.eq("publicId", publicId))
+      .unique();
     return (await canView(ctx, b)) ? { ...b!, role: (await roleOf(ctx, b)) ?? ("viewer" as const) } : null;
   },
 });
@@ -40,7 +62,12 @@ export const create = mutation({
     if (!uid) throw new Error("Not signed in");
     const publicId = Math.random().toString(36).slice(2, 10);
     const boardId = await ctx.db.insert("boards", {
-      publicId, type: type ?? "whiteboard", name, ownerId: uid, access: 2, createdAt: Date.now(),
+      publicId,
+      type: type ?? "whiteboard",
+      name,
+      ownerId: uid,
+      access: 2,
+      createdAt: Date.now(),
       ...(type === "task" ? { mode: mode ?? "progress" } : {}),
     });
     if (type === "task") {
@@ -56,15 +83,24 @@ export const create = mutation({
 });
 export const setStyle = mutation({
   args: { id: v.id("boards"), style: v.optional(v.string()) },
-  handler: async (ctx, { id, style }) => { await owned(ctx, id); await ctx.db.patch(id, { style }); },
+  handler: async (ctx, { id, style }) => {
+    await owned(ctx, id);
+    await ctx.db.patch(id, { style });
+  },
 });
 export const rename = mutation({
   args: { id: v.id("boards"), name: v.string() },
-  handler: async (ctx, { id, name }) => { await owned(ctx, id); await ctx.db.patch(id, { name }); },
+  handler: async (ctx, { id, name }) => {
+    await owned(ctx, id);
+    await ctx.db.patch(id, { name });
+  },
 });
 export const setOptions = mutation({
   args: { id: v.id("boards"), showTrash: v.optional(v.boolean()) },
-  handler: async (ctx, { id, showTrash }) => { await owned(ctx, id); await ctx.db.patch(id, { showTrash }); },
+  handler: async (ctx, { id, showTrash }) => {
+    await owned(ctx, id);
+    await ctx.db.patch(id, { showTrash });
+  },
 });
 export const remove = mutation({
   args: { id: v.id("boards") },
@@ -79,8 +115,22 @@ export const purge = internalMutation({
   args: { boardId: v.id("boards") },
   handler: async (ctx, { boardId }) => {
     let budget = 200;
-    for (const t of ["tk_logs", "tk_items", "tk_columns", "wb_strokes", "wb_objects", "wb_drafts", "nt_docs", "presence", "invite_links", "board_invites", "board_members"] as const) {
-      const rows: any[] = await (ctx.db.query(t) as any).withIndex("by_board", (q: any) => q.eq("boardId", boardId)).take(budget);
+    for (const t of [
+      "tk_logs",
+      "tk_items",
+      "tk_columns",
+      "wb_strokes",
+      "wb_objects",
+      "wb_drafts",
+      "nt_docs",
+      "presence",
+      "invite_links",
+      "board_invites",
+      "board_members",
+    ] as const) {
+      const rows: any[] = await (ctx.db.query(t) as any)
+        .withIndex("by_board", (q: any) => q.eq("boardId", boardId))
+        .take(budget);
       for (const r of rows) {
         if (t === "wb_objects" && r.file) await ctx.storage.delete(r.file.storageId).catch(() => {});
         await ctx.db.delete(r._id);
@@ -95,7 +145,8 @@ export const setAccess = mutation({
   args: { id: v.id("boards"), access: v.union(v.literal(2), v.literal(3), v.literal(4)) },
   handler: async (ctx, { id, access }) => {
     const b = await owned(ctx, id);
-    if (b.access === 1 || b.access === 0) throw new Error("This board's access is managed by an administrator");
+    if (b.access === 1 || b.access === 0)
+      throw new Error("This board's access is managed by an administrator");
     await ctx.db.patch(id, { access });
   },
 });

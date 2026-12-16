@@ -1,3 +1,4 @@
+/** HTTP routes (auth endpoints). */
 import { httpRouter } from "convex/server";
 import { auth } from "./auth";
 const http = httpRouter();

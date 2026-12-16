@@ -22,8 +22,7 @@ function buildTheme(mode: Mode) {
     ...palette,
     dark,
     /** The default navy ink is unreadable on the dark canvas, so it is drawn near-white there. */
-    vis: (color: string) =>
-      dark && color?.toLowerCase() === INK.toLowerCase() ? "#F8FAFC" : color,
+    vis: (color: string) => (dark && color?.toLowerCase() === INK.toLowerCase() ? "#F8FAFC" : color),
     /** Style shared by every floating toolbar and panel. */
     panel: {
       ...PANEL_BASE,

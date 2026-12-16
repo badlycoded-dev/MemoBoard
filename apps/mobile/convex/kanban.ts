@@ -1,24 +1,42 @@
-import { query, mutation } from "./_generated/server";
+/** Task boards: columns, tasks (items), claim/finish/trash flow, activity log, editing locks, file upload for markdown. */
+import { query, mutation, QueryCtx, MutationCtx } from "./_generated/server";
+import { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { cleanPatch, editBoard, heldByOther, userName, viewBoard } from "./access";
 
-const log = (ctx: any, it: any, by: string, action: string, info?: string) =>
-  ctx.db.insert("tk_logs", { boardId: it.boardId, taskId: it._id, by, action, info, at: Date.now() });
-const cols = (ctx: any, boardId: any) =>
-  ctx.db.query("tk_columns").withIndex("by_board", (q: any) => q.eq("boardId", boardId)).collect();
+type Col = Doc<"tk_columns">;
+type Item = Doc<"tk_items">;
+
+/** Writes one line of the task activity log. */
+const log = (
+  ctx: MutationCtx,
+  it: Pick<Item, "_id" | "boardId">,
+  by: string,
+  action: string,
+  info?: string,
+) => ctx.db.insert("tk_logs", { boardId: it.boardId, taskId: it._id, by, action, info, at: Date.now() });
+/** All columns of a board (unsorted). */
+const cols = (ctx: QueryCtx, boardId: Id<"boards">) =>
+  ctx.db
+    .query("tk_columns")
+    .withIndex("by_board", (q) => q.eq("boardId", boardId))
+    .collect();
 
 // ---- columns ----
 export const colList = query({
   args: { boardId: v.id("boards") },
-  handler: async (ctx, { boardId }) => !(await viewBoard(ctx, boardId)) ? [] : (await cols(ctx, boardId)).sort((a: any, b: any) => a.order - b.order),
+  handler: async (ctx, { boardId }) =>
+    !(await viewBoard(ctx, boardId))
+      ? []
+      : (await cols(ctx, boardId)).sort((a: Col, b: Col) => a.order - b.order),
 });
 export const colAdd = mutation({
   args: { boardId: v.id("boards"), name: v.string() },
   handler: async (ctx, { boardId, name }) => {
     await editBoard(ctx, boardId);
     const all = await cols(ctx, boardId);
-    const order = Math.max(-1, ...all.map((c: any) => c.order)) + 1;
+    const order = Math.max(-1, ...all.map((c: Col) => c.order)) + 1;
     return ctx.db.insert("tk_columns", { boardId, name, order, kind: "custom" });
   },
 });
@@ -34,10 +52,11 @@ export const colUpdate = mutation({
 export const colMove = mutation({
   args: { id: v.id("tk_columns"), dir: v.number() },
   handler: async (ctx, { id, dir }) => {
-    const c: any = await ctx.db.get(id);
+    const c = (await ctx.db.get(id)) as Col;
     await editBoard(ctx, c.boardId);
-    const all = (await cols(ctx, c.boardId)).sort((a: any, b: any) => a.order - b.order);
-    const i = all.findIndex((x: any) => x._id === id), j = i + dir;
+    const all = (await cols(ctx, c.boardId)).sort((a: Col, b: Col) => a.order - b.order);
+    const i = all.findIndex((x: Col) => x._id === id),
+      j = i + dir;
     if (j < 0 || j >= all.length) return;
     await ctx.db.patch(all[i]._id, { order: all[j].order });
     await ctx.db.patch(all[j]._id, { order: all[i].order });
@@ -46,11 +65,14 @@ export const colMove = mutation({
 export const colRemove = mutation({
   args: { id: v.id("tk_columns"), toId: v.id("tk_columns") },
   handler: async (ctx, { id, toId }) => {
-    const c: any = await ctx.db.get(id);
-    const target: any = await ctx.db.get(toId);
+    const c = (await ctx.db.get(id)) as Col;
+    const target = (await ctx.db.get(toId)) as Col;
     await editBoard(ctx, c.boardId);
     if (!target || target.boardId !== c.boardId || id === toId) throw new Error("Invalid target column");
-    const items = await ctx.db.query("tk_items").withIndex("by_column", (q) => q.eq("columnId", id)).collect();
+    const items = await ctx.db
+      .query("tk_items")
+      .withIndex("by_column", (q) => q.eq("columnId", id))
+      .collect();
     for (const it of items) await ctx.db.patch(it._id, { columnId: toId });
     await ctx.db.delete(id);
   },
@@ -60,19 +82,31 @@ export const colRemove = mutation({
 export const itemList = query({
   args: { boardId: v.id("boards") },
   handler: async (ctx, { boardId }) =>
-    !(await viewBoard(ctx, boardId)) ? [] : ctx.db.query("tk_items").withIndex("by_board", (q) => q.eq("boardId", boardId)).collect(),
+    !(await viewBoard(ctx, boardId))
+      ? []
+      : ctx.db
+          .query("tk_items")
+          .withIndex("by_board", (q) => q.eq("boardId", boardId))
+          .collect(),
 });
 export const itemAdd = mutation({
   args: { boardId: v.id("boards"), columnId: v.id("tk_columns"), title: v.string(), by: v.string() },
   handler: async (ctx, { boardId, columnId, title, by }) => {
     await editBoard(ctx, boardId);
     const now = Date.now();
-    const col: any = await ctx.db.get(columnId);
+    const col = (await ctx.db.get(columnId)) as Col;
     if (!col || col.boardId !== boardId) throw new Error("Not allowed");
     const done = col.kind === "done";
     const id = await ctx.db.insert("tk_items", {
-      boardId, columnId, title, importance: 1, status: done ? "done" : "open",
-      createdBy: by, createdAt: now, updatedAt: now, ...(done ? { completedAt: now } : {}),
+      boardId,
+      columnId,
+      title,
+      importance: 1,
+      status: done ? "done" : "open",
+      createdBy: by,
+      createdAt: now,
+      updatedAt: now,
+      ...(done ? { completedAt: now } : {}),
     });
     await log(ctx, { _id: id, boardId }, by, "created", `in ${col.name}`);
     return id;
@@ -82,18 +116,31 @@ const EDITABLE = ["title", "description", "content", "importance", "color", "bor
 const nul = (t: any) => v.optional(v.union(v.null(), t));
 export const itemUpdate = mutation({
   args: {
-    id: v.id("tk_items"), by: v.string(),
-    patch: v.object({ title: v.optional(v.string()), description: nul(v.string()), content: nul(v.string()), importance: v.optional(v.number()), color: nul(v.string()), border: nul(v.number()), tint: nul(v.boolean()) }),
+    id: v.id("tk_items"),
+    by: v.string(),
+    patch: v.object({
+      title: v.optional(v.string()),
+      description: nul(v.string()),
+      content: nul(v.string()),
+      importance: v.optional(v.number()),
+      color: nul(v.string()),
+      border: nul(v.number()),
+      tint: nul(v.boolean()),
+    }),
   },
   handler: async (ctx, { id, patch, by }) => {
-    const it: any = await ctx.db.get(id);
+    const it = (await ctx.db.get(id)) as Item;
     await editBoard(ctx, it.boardId);
     const uid = (await getAuthUserId(ctx))!;
     if (heldByOther(it, uid)) return { locked: it.lockedName ?? "Someone" };
     const patchClean = cleanPatch(patch);
-    const clean: any = { updatedAt: Date.now() };
+    const clean: Record<string, any> = { updatedAt: Date.now() };
     const changed: string[] = [];
-    for (const k of EDITABLE) if (k in patch && (patchClean[k] ?? undefined) !== it[k]) { clean[k] = patchClean[k]; changed.push(k); }
+    for (const k of EDITABLE)
+      if (k in patch && (patchClean[k] ?? undefined) !== (it as Record<string, any>)[k]) {
+        clean[k] = patchClean[k];
+        changed.push(k);
+      }
     if (!changed.length) return;
     await ctx.db.patch(id, clean);
     await log(ctx, it, by, "edited", changed.join(", "));
@@ -102,15 +149,21 @@ export const itemUpdate = mutation({
 export const itemMove = mutation({
   args: { id: v.id("tk_items"), columnId: v.id("tk_columns"), by: v.string() },
   handler: async (ctx, { id, columnId, by }) => {
-    const it: any = await ctx.db.get(id);
+    const it = (await ctx.db.get(id)) as Item;
     await editBoard(ctx, it.boardId);
     if (it.columnId === columnId) return;
-    const from: any = await ctx.db.get(it.columnId), to: any = await ctx.db.get(columnId);
+    const from = (await ctx.db.get(it.columnId)) as Col,
+      to = (await ctx.db.get(columnId)) as Col;
     if (!to || to.boardId !== it.boardId) throw new Error("Invalid column");
-    const patch: any = { columnId, updatedAt: Date.now() };
+    const patch: Record<string, any> = { columnId, updatedAt: Date.now() };
     if (it.status !== "trashed") {
-      if (to.kind === "done") { patch.status = "done"; patch.completedAt = Date.now(); }
-      else if (it.status === "done") { patch.status = it.claimedBy ? "claimed" : "open"; patch.completedAt = undefined; }
+      if (to.kind === "done") {
+        patch.status = "done";
+        patch.completedAt = Date.now();
+      } else if (it.status === "done") {
+        patch.status = it.claimedBy ? "claimed" : "open";
+        patch.completedAt = undefined;
+      }
     }
     await ctx.db.patch(id, patch);
     await log(ctx, it, by, "moved", `${from?.name} → ${to.name}`);
@@ -120,15 +173,21 @@ export const itemMove = mutation({
 export const itemClaim = mutation({
   args: { id: v.id("tk_items"), by: v.string(), claim: v.boolean() },
   handler: async (ctx, { id, by, claim }) => {
-    const it: any = await ctx.db.get(id);
+    const it = (await ctx.db.get(id)) as Item;
     await editBoard(ctx, it.boardId);
-    const board: any = await ctx.db.get(it.boardId);
-    const patch: any = { updatedAt: Date.now() };
-    if (claim) { patch.claimedBy = by; if (it.status === "open") patch.status = "claimed"; }
-    else { patch.claimedBy = undefined; if (it.status === "claimed") patch.status = "open"; }
+    const board = (await ctx.db.get(it.boardId)) as Doc<"boards">;
+    const patch: Record<string, any> = { updatedAt: Date.now() };
+    if (claim) {
+      patch.claimedBy = by;
+      if (it.status === "open") patch.status = "claimed";
+    } else {
+      patch.claimedBy = undefined;
+      if (it.status === "claimed") patch.status = "open";
+    }
     if (claim && board.mode === "progress") {
       const all = await cols(ctx, it.boardId);
-      const cur = all.find((c: any) => c._id === it.columnId), doing = all.find((c: any) => c.kind === "doing");
+      const cur = all.find((c: Col) => c._id === it.columnId),
+        doing = all.find((c: Col) => c.kind === "doing");
       if (cur?.kind === "todo" && doing) {
         patch.columnId = doing._id;
         await log(ctx, it, by, "moved", `${cur.name} → ${doing.name}`);
@@ -141,16 +200,21 @@ export const itemClaim = mutation({
 export const itemFinish = mutation({
   args: { id: v.id("tk_items"), by: v.string(), done: v.boolean() },
   handler: async (ctx, { id, by, done }) => {
-    const it: any = await ctx.db.get(id);
+    const it = (await ctx.db.get(id)) as Item;
     await editBoard(ctx, it.boardId);
-    const board: any = await ctx.db.get(it.boardId);
+    const board = (await ctx.db.get(it.boardId)) as Doc<"boards">;
     const all = await cols(ctx, it.boardId);
-    const patch: any = { updatedAt: Date.now() };
-    if (done) { patch.status = "done"; patch.completedAt = Date.now(); }
-    else { patch.status = it.claimedBy ? "claimed" : "open"; patch.completedAt = undefined; }
+    const patch: Record<string, any> = { updatedAt: Date.now() };
+    if (done) {
+      patch.status = "done";
+      patch.completedAt = Date.now();
+    } else {
+      patch.status = it.claimedBy ? "claimed" : "open";
+      patch.completedAt = undefined;
+    }
     if (board.mode === "progress") {
-      const target = all.find((c: any) => c.kind === (done ? "done" : it.claimedBy ? "doing" : "todo"));
-      const cur = all.find((c: any) => c._id === it.columnId);
+      const target = all.find((c: Col) => c.kind === (done ? "done" : it.claimedBy ? "doing" : "todo"));
+      const cur = all.find((c: Col) => c._id === it.columnId);
       if (target && target._id !== it.columnId) {
         patch.columnId = target._id;
         await log(ctx, it, by, "moved", `${cur?.name} → ${target.name}`);
@@ -163,7 +227,7 @@ export const itemFinish = mutation({
 export const itemTrash = mutation({
   args: { id: v.id("tk_items"), by: v.string() },
   handler: async (ctx, { id, by }) => {
-    const it: any = await ctx.db.get(id);
+    const it = (await ctx.db.get(id)) as Item;
     await editBoard(ctx, it.boardId);
     await ctx.db.patch(id, { prevStatus: it.status, status: "trashed", updatedAt: Date.now() });
     await log(ctx, it, by, "trashed");
@@ -172,7 +236,7 @@ export const itemTrash = mutation({
 export const itemRestore = mutation({
   args: { id: v.id("tk_items"), by: v.string() },
   handler: async (ctx, { id, by }) => {
-    const it: any = await ctx.db.get(id);
+    const it = (await ctx.db.get(id)) as Item;
     await editBoard(ctx, it.boardId);
     await ctx.db.patch(id, { status: it.prevStatus ?? "open", prevStatus: undefined, updatedAt: Date.now() });
     await log(ctx, it, by, "restored");
@@ -184,7 +248,10 @@ export const itemPurge = mutation({
     const it = await ctx.db.get(id);
     if (!it) return;
     await editBoard(ctx, it.boardId);
-    const logs = await ctx.db.query("tk_logs").withIndex("by_task", (q) => q.eq("taskId", id)).collect();
+    const logs = await ctx.db
+      .query("tk_logs")
+      .withIndex("by_task", (q) => q.eq("taskId", id))
+      .collect();
     for (const l of logs) await ctx.db.delete(l._id);
     await ctx.db.delete(id);
   },
@@ -194,7 +261,12 @@ export const logList = query({
   handler: async (ctx, { taskId }) => {
     const t = await ctx.db.get(taskId);
     if (!t || !(await viewBoard(ctx, t.boardId))) return [];
-    return (await ctx.db.query("tk_logs").withIndex("by_task", (q) => q.eq("taskId", taskId)).collect()).sort((a, b) => b.at - a.at);
+    return (
+      await ctx.db
+        .query("tk_logs")
+        .withIndex("by_task", (q) => q.eq("taskId", taskId))
+        .collect()
+    ).sort((a, b) => b.at - a.at);
   },
 });
 
@@ -206,11 +278,14 @@ export const uploadUrl = mutation({
     return ctx.storage.generateUploadUrl();
   },
 });
-export const urlOf = mutation({ args: { storageId: v.id("_storage") }, handler: (ctx, { storageId }) => ctx.storage.getUrl(storageId) });
+export const urlOf = mutation({
+  args: { storageId: v.id("_storage") },
+  handler: (ctx, { storageId }) => ctx.storage.getUrl(storageId),
+});
 export const itemLock = mutation({
   args: { id: v.id("tk_items") },
   handler: async (ctx, { id }) => {
-    const it: any = await ctx.db.get(id);
+    const it = (await ctx.db.get(id)) as Item;
     if (!it) return { ok: false as const };
     await editBoard(ctx, it.boardId);
     const uid = (await getAuthUserId(ctx))!;
@@ -222,7 +297,8 @@ export const itemLock = mutation({
 export const itemUnlock = mutation({
   args: { id: v.id("tk_items") },
   handler: async (ctx, { id }) => {
-    const it: any = await ctx.db.get(id);
-    if (it?.lockedBy && it.lockedBy === (await getAuthUserId(ctx))) await ctx.db.patch(id, { lockedBy: undefined, lockedName: undefined, lockedAt: undefined });
+    const it = (await ctx.db.get(id)) as Item;
+    if (it?.lockedBy && it.lockedBy === (await getAuthUserId(ctx)))
+      await ctx.db.patch(id, { lockedBy: undefined, lockedName: undefined, lockedAt: undefined });
   },
 });

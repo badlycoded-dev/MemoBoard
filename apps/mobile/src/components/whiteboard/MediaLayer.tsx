@@ -5,9 +5,8 @@ import { createElement, useEffect, useRef, ReactNode, useMemo, useState } from "
 import { Platform, PanResponder, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { box } from "./model";
+import { isWeb } from "@/services/platform";
 import { embedHtml, hostOf, isGif, isAudio, isChip, isVideo, youtubeId } from "./utils";
-
-const isWeb = Platform.OS === "web";
 
 type Cam = { x: number; y: number; k: number };
 
@@ -42,30 +41,19 @@ const peaksHtml = (url: string, n: number) => `<script>
 })();
 </script>`;
 
-function PeaksProbe({
-  uri,
-  count,
-  onPeaks,
-}: {
-  uri: string;
-  count: number;
-  onPeaks: (p: number[]) => void;
-}) {
+function PeaksProbe({ uri, count, onPeaks }: { uri: string; count: number; onPeaks: (p: number[]) => void }) {
   useEffect(() => {
     if (!isWeb) return;
     let alive = true;
     (async () => {
       try {
         const buffer = await (await fetch(uri)).arrayBuffer();
-        const data = (
-          await new (window as any).AudioContext().decodeAudioData(buffer)
-        ).getChannelData(0);
+        const data = (await new (window as any).AudioContext().decodeAudioData(buffer)).getChannelData(0);
         const size = Math.floor(data.length / count);
         const out: number[] = [];
         for (let i = 0; i < count; i++) {
           let max = 0;
-          for (let j = i * size; j < (i + 1) * size; j += 40)
-            max = Math.max(max, Math.abs(data[j] || 0));
+          for (let j = i * size; j < (i + 1) * size; j += 40) max = Math.max(max, Math.abs(data[j] || 0));
           out.push(max);
         }
         const top = Math.max(...out, 0.001);
@@ -120,19 +108,13 @@ export function AudioPlayer({ uri, width }: { uri: string; width: number }) {
   const waveWidth = Math.max(60, width - 170);
   const scrub = useScrub(waveWidth, (f) => status.duration && player.seekTo(f * status.duration));
   const [peaks, setPeaks] = useState<number[] | null>(null);
-  const levels = useMemo(
-    () => (peaks ? peaks.map((v) => 0.12 + 0.88 * v) : waveform(uri, 32)),
-    [uri, peaks],
-  );
+  const levels = useMemo(() => (peaks ? peaks.map((v) => 0.12 + 0.88 * v) : waveform(uri, 32)), [uri, peaks]);
   const progress = status.duration ? status.currentTime / status.duration : 0;
 
   return (
     <View style={styles.audio}>
       <PeaksProbe uri={uri} count={32} onPeaks={setPeaks} />
-      <Pressable
-        onPress={() => (status.playing ? player.pause() : player.play())}
-        style={styles.play}
-      >
+      <Pressable onPress={() => (status.playing ? player.pause() : player.play())} style={styles.play}>
         <MaterialCommunityIcons name={status.playing ? "pause" : "play"} size={22} color="#fff" />
       </Pressable>
       <View {...scrub} style={[styles.wave, { width: waveWidth }]}>
@@ -159,11 +141,7 @@ export function AudioPlayer({ uri, width }: { uri: string; width: number }) {
           setMuted(!muted);
         }}
       >
-        <MaterialCommunityIcons
-          name={muted ? "volume-off" : "volume-high"}
-          size={20}
-          color="#fff"
-        />
+        <MaterialCommunityIcons name={muted ? "volume-off" : "volume-high"} size={20} color="#fff" />
       </Pressable>
     </View>
   );
@@ -246,12 +224,17 @@ export function LinkEmbed({ url }: { url: string }) {
   }
   const source = html
     ? { html, baseUrl: `https://${hostOf(url)}` }
-    : { uri: id ? `https://www.youtube.com/embed/${id}?playsinline=1&rel=0${isWeb ? `&origin=${encodeURIComponent(window.location.origin)}` : ""}` : url };
+    : {
+        uri: id
+          ? `https://www.youtube.com/embed/${id}?playsinline=1&rel=0${isWeb ? `&origin=${encodeURIComponent(window.location.origin)}` : ""}`
+          : url,
+      };
   return <EmbedFrame source={source} />;
 }
 
 /** Video player for either platform (used by task board markdown). */
-export const VideoPlayer = ({ uri }: { uri: string }) => (isWeb ? <WebVideo uri={uri} /> : <VideoBox uri={uri} />);
+export const VideoPlayer = ({ uri }: { uri: string }) =>
+  isWeb ? <WebVideo uri={uri} /> : <VideoBox uri={uri} />;
 
 /** Real components (players, web views) that cannot be drawn inside the SVG canvas. */
 function contentOf(o: any, width: number): ReactNode {
@@ -261,9 +244,7 @@ function contentOf(o: any, width: number): ReactNode {
   if (o.kind === "pin" && o.fileUrl && isVideo(name) && !isChip(o))
     return isWeb ? <WebVideo uri={o.fileUrl} /> : <VideoBox uri={o.fileUrl} />;
   if (o.kind === "pin" && o.fileUrl && isGif(name) && !isChip(o)) {
-    return (
-      <Image source={{ uri: o.fileUrl }} style={StyleSheet.absoluteFill} resizeMode="contain" />
-    );
+    return <Image source={{ uri: o.fileUrl }} style={StyleSheet.absoluteFill} resizeMode="contain" />;
   }
   if (o.kind === "link" && o.url && !isChip(o)) return <LinkEmbed url={o.url} />;
   return null;

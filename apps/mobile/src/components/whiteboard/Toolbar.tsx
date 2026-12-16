@@ -1,6 +1,14 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useRef, type ReactElement } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, ViewStyle } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  View,
+  ViewStyle,
+} from "react-native";
 import { ColorPicker } from "@/components/ColorPicker";
 import { Slider } from "@/components/ui/Slider";
 import { useBoardTheme } from "./BoardTheme";
@@ -78,8 +86,8 @@ export function Toolbar({
   const [edge, side] = anchor.split("-") as ["top" | "bottom", "left" | "right"];
   const { group, sheet } = menu;
   const expanded = showFull || menu.open;
-  const mainRef = useRef<ScrollView>(null);
-  const subRef = useRef<ScrollView>(null);
+  const mainRef = useRef<ScrollViewInstance>(null);
+  const subRef = useRef<ScrollViewInstance>(null);
 
   // The collapse arrow is the toolbar's anchor: first item on the left/top, last on the right/bottom.
   const arrowFirst = hz ? side === "left" : edge === "top";
@@ -88,9 +96,7 @@ export function Toolbar({
   const current = [...DRAW_TOOLS, ...OBJECT_TOOLS].find((t) => t[0] === tool);
   const isEraser = tool.startsWith("eraser");
   const hasSize =
-    tool !== "select" &&
-    tool !== "pipette" &&
-    !["text", "tip", "code", "emoji", "pin"].includes(tool);
+    tool !== "select" && tool !== "pipette" && !["text", "tip", "code", "emoji", "pin"].includes(tool);
   const hasColor = hasSize && !isEraser;
 
   useEffect(() => {
@@ -137,9 +143,7 @@ export function Toolbar({
       ? { [side]: gap, ...alongEdge(top0 + 58, 64) }
       : {
           [side]: gap + 58,
-          ...(atTop
-            ? { top: top0 + (lead + index - 1) * BUTTON + 2 }
-            : { bottom: 12 + safe.bottom }),
+          ...(atTop ? { top: top0 + (lead + index - 1) * BUTTON + 2 } : { bottom: 12 + safe.bottom }),
         }) as ViewStyle;
   const sheetPos = (
     hz
@@ -151,11 +155,7 @@ export function Toolbar({
     const collapsedPos = { [side]: gap, ...alongEdge(top0, 12) } as ViewStyle;
     return (
       <View style={[card, collapsedPos, styles.collapsed]}>
-        <ToolButton
-          icon={current ? current[1] : "cursor-default"}
-          sel
-          on={() => menu.setOpen(true)}
-        />
+        <ToolButton icon={current ? current[1] : "cursor-default"} sel on={() => menu.setOpen(true)} />
       </View>
     );
   }
@@ -170,7 +170,13 @@ export function Toolbar({
   const arrow = showFull ? null : <ToolButton icon={arrowIcon} on={collapse} />;
   // In the drawing bar both buttons are always shown; unavailable ones are dimmed.
   const dim = (on: boolean, b: ReactElement) =>
-    on ? b : <View style={{ opacity: 0.3 }} pointerEvents="none">{b}</View>;
+    on ? (
+      b
+    ) : (
+      <View style={{ opacity: 0.3 }} pointerEvents="none">
+        {b}
+      </View>
+    );
   const sizeButton =
     hasSize || isDraw(tool)
       ? dim(
@@ -226,9 +232,7 @@ export function Toolbar({
             }}
             style={[styles.scale, hz && styles.scaleH]}
           >
-            <Text
-              style={{ fontSize: 12, color: T.text, fontWeight: sheet === "scale" ? "800" : "500" }}
-            >
+            <Text style={{ fontSize: 12, color: T.text, fontWeight: sheet === "scale" ? "800" : "500" }}>
               {zoomPct}%
             </Text>
           </Pressable>
@@ -264,12 +268,7 @@ export function Toolbar({
               }}
               style={styles.objectRow}
             >
-              <MaterialCommunityIcons
-                name={icon}
-                size={20}
-                color={T.text}
-                style={styles.objectGlyph}
-              />
+              <MaterialCommunityIcons name={icon} size={20} color={T.text} style={styles.objectGlyph} />
               <Text style={{ color: T.text }}>{name}</Text>
             </Pressable>
           ))}
@@ -284,12 +283,7 @@ export function Toolbar({
               onPress={() => choose(key)}
               style={[styles.objectRow, { backgroundColor: tool === key ? T.sel : "transparent" }]}
             >
-              <MaterialCommunityIcons
-                name={icon}
-                size={20}
-                color={T.text}
-                style={styles.objectGlyph}
-              />
+              <MaterialCommunityIcons name={icon} size={20} color={T.text} style={styles.objectGlyph} />
               <Text style={{ color: T.text }}>{name}</Text>
             </Pressable>
           ))}

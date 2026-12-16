@@ -1,3 +1,4 @@
+/** Convex Auth setup: sign-in providers (password, Google). */
 import { convexAuth } from "@convex-dev/auth/server";
 import { Password } from "@convex-dev/auth/providers/Password";
 import Google from "@auth/core/providers/google";
@@ -8,7 +9,10 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
     Google,
     Password({
       profile(params) {
-        return { email: String(params.email).trim().toLowerCase(), name: String(params.name ?? "") || String(params.email).split("@")[0] };
+        return {
+          email: String(params.email).trim().toLowerCase(),
+          name: String(params.name ?? "") || String(params.email).split("@")[0],
+        };
       },
     }),
   ],
@@ -16,7 +20,13 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
     // Allow the app's deep link (memoboard://) and local web dev origins as OAuth return targets.
     async redirect({ redirectTo }) {
       const site = process.env.SITE_URL ?? "";
-      if (redirectTo.startsWith("memoboard://") || redirectTo.startsWith("exp://") || redirectTo.startsWith("http://localhost") || (site && redirectTo.startsWith(site))) return redirectTo;
+      if (
+        redirectTo.startsWith("memoboard://") ||
+        redirectTo.startsWith("exp://") ||
+        redirectTo.startsWith("http://localhost") ||
+        (site && redirectTo.startsWith(site))
+      )
+        return redirectTo;
       return site;
     },
   },

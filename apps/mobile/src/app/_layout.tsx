@@ -2,14 +2,19 @@ import { Stack } from "expo-router";
 import { ConvexReactClient, useConvexAuth } from "convex/react";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import * as SecureStore from "expo-secure-store";
-import { ActivityIndicator, Platform, Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthScreen } from "@/components/account/AuthScreen";
 import { OfflineBanner, useOnline } from "@/components/account/OfflineBanner";
+import { isWeb } from "@/services/platform";
 import { colors } from "@/theme/colors";
 
 const convex = new ConvexReactClient(process.env.EXPO_PUBLIC_CONVEX_URL!, { unsavedChangesWarning: false });
-const secureStorage = { getItem: SecureStore.getItemAsync, setItem: SecureStore.setItemAsync, removeItem: SecureStore.deleteItemAsync };
+const secureStorage = {
+  getItem: SecureStore.getItemAsync,
+  setItem: SecureStore.setItemAsync,
+  removeItem: SecureStore.deleteItemAsync,
+};
 
 function Gate() {
   const { isLoading, isAuthenticated } = useConvexAuth();
@@ -29,7 +34,7 @@ function Gate() {
 export default function Root() {
   return (
     <SafeAreaProvider>
-      <ConvexAuthProvider client={convex} storage={Platform.OS === "web" ? undefined : secureStorage}>
+      <ConvexAuthProvider client={convex} storage={isWeb ? undefined : secureStorage}>
         <View style={{ flex: 1, backgroundColor: colors.ink }}>
           <OfflineBanner />
           <Gate />

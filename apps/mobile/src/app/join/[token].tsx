@@ -21,9 +21,13 @@ export default function Join() {
       {err ? (
         <>
           <Text style={{ color: "#fff", fontSize: 16, textAlign: "center" }}>{err}</Text>
-          <Pressable onPress={() => router.replace("/" as any)}><Text style={{ color: "#fff", fontWeight: "800" }}>Go to my boards</Text></Pressable>
+          <Pressable onPress={() => router.replace("/" as any)}>
+            <Text style={{ color: "#fff", fontWeight: "800" }}>Go to my boards</Text>
+          </Pressable>
         </>
-      ) : <ActivityIndicator color="#fff" />}
+      ) : (
+        <ActivityIndicator color="#fff" />
+      )}
     </View>
   );
 }

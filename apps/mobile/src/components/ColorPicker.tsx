@@ -37,8 +37,7 @@ const rgb2hsv = ({ r, g, b }: RGBA) => {
   b /= 255;
   const mx = Math.max(r, g, b),
     d = mx - Math.min(r, g, b);
-  const h =
-    d === 0 ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const h = d === 0 ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return { h: h * 60, s: mx ? d / mx : 0, v: mx };
 };
 const show = (c: RGBA, f: string) =>
@@ -57,8 +56,7 @@ const parse = (t: string, f: string, a: number): RGBA | null => {
     return /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(t.trim()) ? fromHex(t.trim()) : null;
   const n = t.split(",").map(parseFloat);
   if (n.some(isNaN)) return null;
-  if (f === "RGBA" && n.length >= 3)
-    return { r: cl(n[0]), g: cl(n[1]), b: cl(n[2]), a: cl(n[3] ?? a) };
+  if (f === "RGBA" && n.length >= 3) return { r: cl(n[0]), g: cl(n[1]), b: cl(n[2]), a: cl(n[3] ?? a) };
   if (f === "CMYK" && n.length === 4) {
     const m = (i: number) => cl(255 * (1 - n[i] / 100) * (1 - n[3] / 100));
     return { r: m(0), g: m(1), b: m(2), a };
@@ -66,16 +64,7 @@ const parse = (t: string, f: string, a: number): RGBA | null => {
   return null;
 };
 const HUE = ["#f00", "#ff0", "#0f0", "#0ff", "#00f", "#f0f", "#f00"];
-const SAVED = [
-  "#12275C",
-  "#E4572E",
-  "#2BA84A",
-  "#8E44AD",
-  "#F2A900",
-  "#1E88E5",
-  "#7A4A21",
-  "#111111",
-];
+const SAVED = ["#12275C", "#E4572E", "#2BA84A", "#8E44AD", "#F2A900", "#1E88E5", "#7A4A21", "#111111"];
 
 function Square({ h, s, v, on, size }: any) {
   const S = useRef<any>({});
@@ -100,10 +89,7 @@ function Square({ h, s, v, on, size }: any) {
   ).current;
   const hue = toHex({ ...hsv2rgb(h, 1, 1), a: 255 });
   return (
-    <View
-      {...pr.panHandlers}
-      style={{ width: size, height: size, borderRadius: 14, overflow: "hidden" }}
-    >
+    <View {...pr.panHandlers} style={{ width: size, height: size, borderRadius: 14, overflow: "hidden" }}>
       <Svg pointerEvents="none" width={size} height={size}>
         <Defs>
           <LinearGradient id="w" x1="0" y1="0" x2="1" y2="0">
@@ -182,13 +168,7 @@ export function ColorPicker({
       </View>
       {tab === "spectre" ? (
         <>
-          <Square
-            h={hs.h}
-            s={hs.s}
-            v={hs.v}
-            size={size}
-            on={(s: number, v: number) => fromHsv(hs.h, s, v)}
-          />
+          <Square h={hs.h} s={hs.s} v={hs.v} size={size} on={(s: number, v: number) => fromHsv(hs.h, s, v)} />
           <Slider
             w={size}
             v={Math.round(hs.h)}
@@ -210,7 +190,7 @@ export function ColorPicker({
         <Slider w={size - 40} v={c.a} min={0} max={255} on={(a) => emit({ ...c, a }, false)} />
         <Text style={{ width: 36, textAlign: "right", color: t }}>{c.a}</Text>
       </View>
-      <View style={{ ...row, gap: 8, marginTop: 4, alignItems:'flex-start'}}>
+      <View style={{ ...row, gap: 8, marginTop: 4, alignItems: "flex-start" }}>
         <Pressable
           onPress={() => setFmt(fmt === "HEX" ? "RGBA" : fmt === "RGBA" ? "CMYK" : "HEX")}
           style={{ padding: 8, borderRadius: 14, backgroundColor: "#F2F4F7" }}

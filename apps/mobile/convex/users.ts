@@ -1,3 +1,4 @@
+/** Current user profile: read, update, delete account. */
 import { query, mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -28,15 +29,41 @@ export const deleteAccount = mutation({
   handler: async (ctx) => {
     const uid = await getAuthUserId(ctx);
     if (!uid) throw new Error("Not signed in");
-    for (const b of await ctx.db.query("boards").withIndex("by_owner", (q) => q.eq("ownerId", uid)).take(500)) await ctx.db.patch(b._id, { access: 1 });
-    for (const m of await ctx.db.query("board_members").withIndex("by_user", (q) => q.eq("userId", uid)).take(500)) await ctx.db.delete(m._id);
-    for (const i of await ctx.db.query("board_invites").withIndex("by_user", (q) => q.eq("toUserId", uid)).take(500)) await ctx.db.delete(i._id);
-    for (const s of await ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", uid)).collect()) {
-      for (const t of await ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", s._id)).collect()) await ctx.db.delete(t._id);
+    for (const b of await ctx.db
+      .query("boards")
+      .withIndex("by_owner", (q) => q.eq("ownerId", uid))
+      .take(500))
+      await ctx.db.patch(b._id, { access: 1 });
+    for (const m of await ctx.db
+      .query("board_members")
+      .withIndex("by_user", (q) => q.eq("userId", uid))
+      .take(500))
+      await ctx.db.delete(m._id);
+    for (const i of await ctx.db
+      .query("board_invites")
+      .withIndex("by_user", (q) => q.eq("toUserId", uid))
+      .take(500))
+      await ctx.db.delete(i._id);
+    for (const s of await ctx.db
+      .query("authSessions")
+      .withIndex("userId", (q) => q.eq("userId", uid))
+      .collect()) {
+      for (const t of await ctx.db
+        .query("authRefreshTokens")
+        .withIndex("sessionId", (q) => q.eq("sessionId", s._id))
+        .collect())
+        await ctx.db.delete(t._id);
       await ctx.db.delete(s._id);
     }
-    for (const a of await ctx.db.query("authAccounts").withIndex("userIdAndProvider", (q) => q.eq("userId", uid)).collect()) {
-      for (const c of await ctx.db.query("authVerificationCodes").withIndex("accountId", (q) => q.eq("accountId", a._id)).collect()) await ctx.db.delete(c._id);
+    for (const a of await ctx.db
+      .query("authAccounts")
+      .withIndex("userIdAndProvider", (q) => q.eq("userId", uid))
+      .collect()) {
+      for (const c of await ctx.db
+        .query("authVerificationCodes")
+        .withIndex("accountId", (q) => q.eq("accountId", a._id))
+        .collect())
+        await ctx.db.delete(c._id);
       await ctx.db.delete(a._id);
     }
     await ctx.db.delete(uid);

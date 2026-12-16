@@ -5,10 +5,7 @@ export type Camera = { x: number; y: number; k: number };
 const clampZoom = (k: number) => Math.min(5, Math.max(0.2, k));
 
 /** Pan / zoom state of the board plus the gesture helpers that change it. */
-export function useCamera(
-  viewSize: MutableRefObject<{ w: number; h: number }>,
-  onPinchStart: () => void,
-) {
+export function useCamera(viewSize: MutableRefObject<{ w: number; h: number }>, onPinchStart: () => void) {
   const [cam, setCam] = useState<Camera>({ x: 0, y: 0, k: 1 });
   const pinch = useRef<any>(null);
 

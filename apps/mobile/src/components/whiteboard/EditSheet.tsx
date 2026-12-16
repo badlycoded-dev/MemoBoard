@@ -1,16 +1,7 @@
+import { isAndroid } from "@/services/platform";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useState } from "react";
-import {
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  Switch,
-} from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, Switch } from "react-native";
 import { BLUE } from "@/theme/theme";
 import { ColorSwatches, Stepper } from "./controls";
 import { SymbolRow } from "./EmojiPicker";
@@ -90,13 +81,7 @@ export function EditSheet({ form, setForm, file, onSave, onDelete, onAttach, onL
                   style={styles.input}
                 />
                 <SymbolRow onPick={(sym) => set({ text: form.text + sym })} />
-                <Stepper
-                  label="Text size"
-                  v={form.s.fs}
-                  min={10}
-                  max={72}
-                  set={(fs) => setStyle({ fs })}
-                />
+                <Stepper label="Text size" v={form.s.fs} min={10} max={72} set={(fs) => setStyle({ fs })} />
                 <Pressable onPress={() => setStyle({ bold: !form.s.bold })} style={styles.row}>
                   <MaterialCommunityIcons
                     name={form.s.bold ? "checkbox-marked" : "checkbox-blank-outline"}
@@ -112,13 +97,7 @@ export function EditSheet({ form, setForm, file, onSave, onDelete, onAttach, onL
 
             {active === "style" && (
               <>
-                <Stepper
-                  label="Border"
-                  v={form.s.sw}
-                  min={0}
-                  max={24}
-                  set={(sw) => setStyle({ sw })}
-                />
+                <Stepper label="Border" v={form.s.sw} min={0} max={24} set={(sw) => setStyle({ sw })} />
                 {hasRadius && (
                   <Stepper
                     label="Radius"
@@ -204,9 +183,7 @@ export function EditSheet({ form, setForm, file, onSave, onDelete, onAttach, onL
                 {kind !== "link" && (
                   <Pressable onPress={onAttach} style={styles.row}>
                     <MaterialCommunityIcons name="paperclip" size={20} color={BLUE} />
-                    <Text style={styles.link}>
-                      {file ? `Replace file (${file.name})` : "Attach file"}
-                    </Text>
+                    <Text style={styles.link}>{file ? `Replace file (${file.name})` : "Attach file"}</Text>
                   </Pressable>
                 )}
               </>
@@ -271,7 +248,7 @@ const styles = StyleSheet.create({
     marginVertical: 6,
     minHeight: 48,
   },
-  mono: { fontFamily: Platform.OS === "android" ? "monospace" : "Courier", minHeight: 120 },
+  mono: { fontFamily: isAndroid ? "monospace" : "Courier", minHeight: 120 },
   row: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8 },
   label: { color: INK },
   switchRow: {

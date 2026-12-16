@@ -53,9 +53,7 @@ export function SelectionBar({ visible, patchO, selO, card, hz, st, change, open
           <Pressable onPress={() => change(selO, { flipY: !selO.flipY })}>
             <MaterialCommunityIcons name="flip-vertical" size={22} color={BLUE} />
           </Pressable>
-          <Pressable
-            onPress={() => change(selO, { rot: ((((selO.rot ?? 0) - 90) % 360) + 360) % 360 })}
-          >
+          <Pressable onPress={() => change(selO, { rot: ((((selO.rot ?? 0) - 90) % 360) + 360) % 360 })}>
             <MaterialCommunityIcons name="rotate-left" size={22} color={BLUE} />
           </Pressable>
           <Pressable onPress={() => change(selO, { rot: ((selO.rot ?? 0) + 90) % 360 })}>

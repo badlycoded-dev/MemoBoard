@@ -52,10 +52,7 @@ export function Slider({
           <Rect width={w} height={8} rx={4} fill="url(#g)" />
         </Svg>
       ) : (
-        <View
-          pointerEvents="none"
-          style={{ height: 4, borderRadius: 2, backgroundColor: "#D0D5DD" }}
-        >
+        <View pointerEvents="none" style={{ height: 4, borderRadius: 2, backgroundColor: "#D0D5DD" }}>
           <View style={{ width: f, height: 4, borderRadius: 2, backgroundColor: BLUE }} />
         </View>
       )}
