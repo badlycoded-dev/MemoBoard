@@ -1,6 +1,5 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,7 +8,7 @@ import { lockedByOther, lockerOf } from "@/components/collab/LockOverlay";
 import { TaskCard } from "@/components/tasks/TaskCard";
 import { TaskModal } from "@/components/tasks/TaskModal";
 import { ActionSheet, Opt, Prompt } from "@/components/tasks/ui";
-import { api } from "@/services/api";
+import { useTaskBoard } from "@/hooks/useTaskBoard";
 import { useSettings } from "@/services/settings";
 import { ITEM_COLORS, TASK_THEMES } from "@/theme/taskThemes";
 
@@ -20,45 +19,11 @@ export default function TaskBoard() {
   const router = useRouter();
   const ins = useSafeAreaInsets();
   const st = useSettings();
-  const board: any = useQuery(api.boards.byPublicId, { publicId: id });
-  const args = board ? { boardId: board._id } : "skip";
-  const cols: any[] = useQuery(api.kanban.colList, args) ?? [];
-  const items: any[] = useQuery(api.kanban.itemList, args) ?? [];
-  const presence: any[] = useQuery(api.presence.list, args) ?? [];
-  const me: any = useQuery(api.users.me);
+  const { board, cols, items, presence, me, m, ro, isOwner, note, setNote } = useTaskBoard(id);
   const th = TASK_THEMES[board?.style ?? st.taskTheme] ?? TASK_THEMES.blueprint;
   const by = st.userName.trim() || "me";
   const multi = board?.mode === "multi";
   const showTrash = board?.showTrash ?? st.showTrash;
-
-  const m0: any = {
-    add: useMutation(api.kanban.itemAdd),
-    move: useMutation(api.kanban.itemMove),
-    claim: useMutation(api.kanban.itemClaim),
-    finish: useMutation(api.kanban.itemFinish),
-    trash: useMutation(api.kanban.itemTrash),
-    restore: useMutation(api.kanban.itemRestore),
-    purge: useMutation(api.kanban.itemPurge),
-    colAdd: useMutation(api.kanban.colAdd),
-    colUpdate: useMutation(api.kanban.colUpdate),
-    colMove: useMutation(api.kanban.colMove),
-    colRemove: useMutation(api.kanban.colRemove),
-    setStyle: useMutation(api.boards.setStyle),
-    rename: useMutation(api.boards.rename),
-    setOptions: useMutation(api.boards.setOptions),
-  };
-  // Viewers can't write; everyone else gets a notice instead of an uncaught "Not allowed".
-  const ro = board?.role === "viewer",
-    isOwner = board?.role === "owner";
-  const m: any = Object.fromEntries(
-    Object.entries(m0).map(([k, f]: any) => [
-      k,
-      (...a: any[]) =>
-        ro
-          ? Promise.resolve(null)
-          : Promise.resolve(f(...a)).catch(() => setNote("You can't do that on this board.")),
-    ]),
-  );
 
   const [sheet, setSheet] = useState<{ title?: string; options: Opt[] } | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -68,7 +33,6 @@ export default function TaskBoard() {
   const [adding, setAdding] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const open = items.find((i) => i._id === openId);
-  const [note, setNote] = useState<string | null>(null);
 
   const A = {
     claim: (it: any, claim: boolean) => m.claim({ id: it._id, by, claim }),

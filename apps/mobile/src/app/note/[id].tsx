@@ -123,7 +123,9 @@ export default function NoteBoard() {
           }}
         >
           {status !== "idle" && (
-            <Text style={{ color: pal.muted, fontSize: 12 }}>{status === "saving" ? "Saving…" : "✓ Saved"}</Text>
+            <Text style={{ color: pal.muted, fontSize: 12 }}>
+              {status === "saving" ? "Saving…" : "✓ Saved"}
+            </Text>
           )}
           {isOwner && (
             <Pressable onPress={() => setRenaming(true)} hitSlop={10}>
