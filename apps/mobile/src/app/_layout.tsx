@@ -6,6 +6,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthScreen } from "@/components/account/AuthScreen";
 import { OfflineBanner, useOnline } from "@/components/account/OfflineBanner";
+import { useHomeWidgets } from "@/hooks/useHomeWidgets";
 import { isWeb } from "@/services/platform";
 import { colors } from "@/theme/colors";
 
@@ -15,6 +16,12 @@ const secureStorage = {
   setItem: SecureStore.setItemAsync,
   removeItem: SecureStore.deleteItemAsync,
 };
+
+/** Keeps the Android home-screen widgets up to date while the app is open (renders nothing). */
+function HomeWidgetSync() {
+  useHomeWidgets();
+  return null;
+}
 
 function Gate() {
   const { isLoading, isAuthenticated } = useConvexAuth();
@@ -28,7 +35,12 @@ function Gate() {
       </View>
     );
   if (!isAuthenticated) return <AuthScreen />;
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ink } }} />;
+  return (
+    <>
+      <HomeWidgetSync />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ink } }} />
+    </>
+  );
 }
 
 export default function Root() {

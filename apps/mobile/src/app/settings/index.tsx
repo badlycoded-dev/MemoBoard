@@ -1,12 +1,14 @@
 import { Pressable, Text } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { isAndroid } from "@/services/platform";
 import { SettingsScreen } from "@/components/settings/shared";
 import { useBoardTheme } from "@/components/whiteboard/BoardTheme";
 
 const PAGES = [
   ["whiteboards", "Whiteboards", "draw"],
   ["tasks", "Task boards", "view-column-outline"],
+  ["widgets", "Home screen widgets", "widgets-outline"],
   ["accounts", "Account", "account-circle-outline"],
 ] as const;
 
@@ -15,7 +17,9 @@ function Hub() {
   const T = useBoardTheme();
   const { from } = useLocalSearchParams<{ from?: string }>();
   // Opened from a board: that board type + account. From the main menu: account only.
-  const pages = PAGES.filter(([path]) => path === "accounts" || path === from);
+  const pages = PAGES.filter(
+    ([path]) => path === "accounts" || path === from || (path === "widgets" && isAndroid),
+  );
   return (
     <>
       {pages.map(([path, label, icon]) => (

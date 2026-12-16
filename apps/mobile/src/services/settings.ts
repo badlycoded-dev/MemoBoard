@@ -20,6 +20,9 @@ export type Settings = {
   userName: string;
   /** Shows the trash bin as an extra column on every task board. */
   showTrash: boolean;
+  /** Android home-screen widgets: which note / task board they show (board ids). */
+  widgetNoteId?: string;
+  widgetTaskId?: string;
 };
 
 const KEY = "memoboard.settings";
