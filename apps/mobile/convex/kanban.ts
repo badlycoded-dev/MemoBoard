@@ -22,7 +22,7 @@ const cols = (ctx: QueryCtx, boardId: Id<"boards">) =>
   ctx.db
     .query("tk_columns")
     .withIndex("by_board", (q) => q.eq("boardId", boardId))
-    .collect();
+    .take(100);
 
 // ---- columns ----
 export const colList = query({
@@ -73,7 +73,7 @@ export const colRemove = mutation({
     const items = await ctx.db
       .query("tk_items")
       .withIndex("by_column", (q) => q.eq("columnId", id))
-      .collect();
+      .take(LIMITS.tasksPerBoard);
     for (const it of items) await ctx.db.patch(it._id, { columnId: toId });
     await ctx.db.delete(id);
   },
@@ -88,7 +88,7 @@ export const itemList = query({
       : ctx.db
           .query("tk_items")
           .withIndex("by_board", (q) => q.eq("boardId", boardId))
-          .collect(),
+          .take(LIMITS.tasksPerBoard),
 });
 export const itemAdd = mutation({
   args: { boardId: v.id("boards"), columnId: v.id("tk_columns"), title: v.string(), by: v.string() },
@@ -260,7 +260,7 @@ export const itemPurge = mutation({
     const logs = await ctx.db
       .query("tk_logs")
       .withIndex("by_task", (q) => q.eq("taskId", id))
-      .collect();
+      .take(1000);
     for (const l of logs) await ctx.db.delete(l._id);
     await ctx.db.delete(id);
   },
@@ -270,12 +270,12 @@ export const logList = query({
   handler: async (ctx, { taskId }) => {
     const t = await ctx.db.get(taskId);
     if (!t || !(await viewBoard(ctx, t.boardId))) return [];
-    return (
-      await ctx.db
-        .query("tk_logs")
-        .withIndex("by_task", (q) => q.eq("taskId", taskId))
-        .collect()
-    ).sort((a, b) => b.at - a.at);
+    // newest first; the activity list shows the latest 200 entries
+    return ctx.db
+      .query("tk_logs")
+      .withIndex("by_task", (q) => q.eq("taskId", taskId))
+      .order("desc")
+      .take(200);
   },
 });
 

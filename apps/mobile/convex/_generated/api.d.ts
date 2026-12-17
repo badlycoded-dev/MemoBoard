@@ -12,6 +12,8 @@ import type * as access from "../access.js";
 import type * as account from "../account.js";
 import type * as auth from "../auth.js";
 import type * as boards from "../boards.js";
+import type * as cleanup from "../cleanup.js";
+import type * as crons from "../crons.js";
 import type * as drafts from "../drafts.js";
 import type * as http from "../http.js";
 import type * as kanban from "../kanban.js";
@@ -34,6 +36,8 @@ declare const fullApi: ApiFromModules<{
   account: typeof account;
   auth: typeof auth;
   boards: typeof boards;
+  cleanup: typeof cleanup;
+  crons: typeof crons;
   drafts: typeof drafts;
   http: typeof http;
   kanban: typeof kanban;

@@ -142,7 +142,8 @@ export default defineSchema({
     seenAt: v.number(),
   })
     .index("by_board", ["boardId"])
-    .index("by_board_user", ["boardId", "userId"]),
+    .index("by_board_user", ["boardId", "userId"])
+    .index("by_seen", ["seenAt"]),
   nt_docs: defineTable({
     // one markdown document per note board
     boardId: v.id("boards"),
@@ -161,5 +162,7 @@ export default defineSchema({
     patch: v.string(),
     baseUpdatedAt: v.optional(v.number()),
     createdAt: v.number(),
-  }).index("by_board", ["boardId"]),
+  })
+    .index("by_board", ["boardId"])
+    .index("by_created", ["createdAt"]),
 });

@@ -98,9 +98,9 @@ export default function NoteBoard() {
         onBack={() => router.replace("/")}
         onSettings={() => router.push("/settings" as any)}
         right={
-          board?._id && (
+          board && (
             <CollabBar
-              boardId={board?._id}
+              boardId={board._id}
               publicId={board.publicId}
               ownerId={board.ownerId}
               role={board.role}
@@ -138,7 +138,7 @@ export default function NoteBoard() {
         title="Rename note"
         initial={board?.name ?? ""}
         visible={renaming}
-        onSubmit={(name) => board?._id && rename({ id: board._id, name })}
+        onSubmit={(name) => rename({ id: board._id, name })}
         onClose={() => setRenaming(false)}
         th={{ ...TASK_THEMES.blueprint, dark } as any}
       />

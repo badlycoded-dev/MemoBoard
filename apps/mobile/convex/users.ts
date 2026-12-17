@@ -47,22 +47,22 @@ export const deleteAccount = mutation({
     for (const s of await ctx.db
       .query("authSessions")
       .withIndex("userId", (q) => q.eq("userId", uid))
-      .collect()) {
+      .take(100)) {
       for (const t of await ctx.db
         .query("authRefreshTokens")
         .withIndex("sessionId", (q) => q.eq("sessionId", s._id))
-        .collect())
+        .take(500))
         await ctx.db.delete(t._id);
       await ctx.db.delete(s._id);
     }
     for (const a of await ctx.db
       .query("authAccounts")
       .withIndex("userIdAndProvider", (q) => q.eq("userId", uid))
-      .collect()) {
+      .take(20)) {
       for (const c of await ctx.db
         .query("authVerificationCodes")
         .withIndex("accountId", (q) => q.eq("accountId", a._id))
-        .collect())
+        .take(100))
         await ctx.db.delete(c._id);
       await ctx.db.delete(a._id);
     }
