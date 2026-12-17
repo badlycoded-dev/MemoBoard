@@ -33,7 +33,6 @@ export function useItemActions(deps: ItemActionDeps) {
   const {
     linkAt,
     dropPoint,
-    board,
     upUrl,
     patchO,
     form,
@@ -92,7 +91,7 @@ export function useItemActions(deps: ItemActionDeps) {
           : isImg(name)
             ? { w: 320, h: 240 }
             : o.kind === "link"
-              ? embedSize(o.url)
+              ? embedSize(o.url ?? "")
               : { w: 360, h: 240 };
       Object.assign(after, form.show ? size : { w: 230, h: 46 });
       Object.assign(before, { w: o.w, h: o.h });

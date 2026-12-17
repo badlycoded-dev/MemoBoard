@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { createElement, useEffect, useRef, ReactNode, useMemo, useState } from "react";
-import { Platform, PanResponder, Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { PanResponder, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { box } from "./model";
 import { isWeb } from "@/services/platform";

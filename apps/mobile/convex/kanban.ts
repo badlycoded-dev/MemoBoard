@@ -1,4 +1,5 @@
 /** Task boards: columns, tasks (items), claim/finish/trash flow, activity log, editing locks, file upload for markdown. */
+import { LIMITS, ensureRoom } from "./limits";
 import { query, mutation, QueryCtx, MutationCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
 import { v } from "convex/values";
@@ -96,6 +97,14 @@ export const itemAdd = mutation({
     const now = Date.now();
     const col = (await ctx.db.get(columnId)) as Col;
     if (!col || col.boardId !== boardId) throw new Error("Not allowed");
+    await ensureRoom(
+      ctx.db
+        .query("tk_items")
+        .withIndex("by_board", (q) => q.eq("boardId", boardId))
+        .take(LIMITS.tasksPerBoard),
+      LIMITS.tasksPerBoard,
+      `This board holds up to ${LIMITS.tasksPerBoard} tasks. Delete some to add more.`,
+    );
     const done = col.kind === "done";
     const id = await ctx.db.insert("tk_items", {
       boardId,

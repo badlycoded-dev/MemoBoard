@@ -1,4 +1,5 @@
 /** Whiteboard objects (shapes, text, files, links): add, conflict-checked patch, locks, remove. */
+import { LIMITS, ensureRoom } from "./limits";
 import { query, mutation } from "./_generated/server";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
@@ -60,6 +61,14 @@ export const add = mutation({
   },
   handler: async (ctx, a) => {
     await editBoard(ctx, a.boardId);
+    await ensureRoom(
+      ctx.db
+        .query("wb_objects")
+        .withIndex("by_board", (q) => q.eq("boardId", a.boardId))
+        .take(LIMITS.objectsPerBoard),
+      LIMITS.objectsPerBoard,
+      `This board holds up to ${LIMITS.objectsPerBoard} items. Delete some to add more.`,
+    );
     return ctx.db.insert("wb_objects", { ...a, updatedAt: Date.now() });
   },
 });

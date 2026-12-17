@@ -6,10 +6,12 @@ import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { Avatar } from "@/components/account/Avatar";
 import { JoinDialog } from "@/components/collab/JoinDialog";
+import { Toast } from "@/components/collab/CollabBar";
+import { errorText } from "@/services/errors";
 import { BoardCard } from "@/components/dashboard/BoardCard";
 import { CreateTiles } from "@/components/dashboard/CreateTiles";
 import { TYPE_META, typeOf } from "@/components/dashboard/meta";
-import { COLUMN_NAMES, NewTaskDialog } from "@/components/dashboard/NewTaskDialog";
+import { NewTaskDialog } from "@/components/dashboard/NewTaskDialog";
 import { Chip } from "@/components/dashboard/parts";
 import { ConfirmDialog, Dialog, HoldToDelete } from "@/components/settings/shared";
 import { ActionSheet, Opt } from "@/components/tasks/ui";
@@ -54,6 +56,7 @@ function DashboardBody() {
   const [q, setQ] = useState("");
   const [menu, setMenu] = useState<{ title?: string; options: Opt[] } | null>(null);
   const [joinOpen, setJoinOpen] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const [newTask, setNewTask] = useState(false);
   const [ren, setRen] = useState<any>(null);
   const [name, setName] = useState("");
@@ -78,16 +81,25 @@ function DashboardBody() {
   const open = (b: any) => router.push(boardPath(b.type, b.publicId));
   const nextName = (t: BoardType) =>
     `${TYPE_META[t].label} ${all.filter((b) => typeOf(b) === t && b.role === "owner").length + 1}`;
-  const createSimple = async (t: "whiteboard" | "note") =>
-    router.push(boardPath(t, await create({ name: nextName(t), type: t })));
+  const createSimple = async (t: "whiteboard" | "note") => {
+    try {
+      router.push(boardPath(t, await create({ name: nextName(t), type: t })));
+    } catch (e) {
+      setNote(errorText(e, "Could not create the board."));
+    }
+  };
   const createTask = async (n: string, mode: "progress" | "multi", columnNames?: string[]) => {
     setNewTask(false);
-    router.push(
-      boardPath(
-        "task",
-        await create({ name: n || nextName("task"), type: "task", mode, columns: columnNames }),
-      ),
-    );
+    try {
+      router.push(
+        boardPath(
+          "task",
+          await create({ name: n || nextName("task"), type: "task", mode, columns: columnNames }),
+        ),
+      );
+    } catch (e) {
+      setNote(errorText(e, "Could not create the board."));
+    }
   };
   const onCreate = (t: BoardType) => (t === "task" ? setNewTask(true) : createSimple(t));
   const saveName = async () => {
@@ -297,6 +309,7 @@ function DashboardBody() {
 
       {/* dialogs */}
       <NewTaskDialog visible={newTask} onClose={() => setNewTask(false)} onCreate={createTask} />
+      <Toast note={note} onNote={setNote} />
       <JoinDialog visible={joinOpen} onClose={() => setJoinOpen(false)} />
       <ActionSheet
         th={TASK_THEMES.paper}

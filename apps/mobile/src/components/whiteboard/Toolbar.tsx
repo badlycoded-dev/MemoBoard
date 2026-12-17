@@ -1,4 +1,3 @@
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useRef, type ReactElement } from "react";
 import {
   Pressable,
@@ -9,12 +8,10 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { ColorPicker } from "@/components/ColorPicker";
-import { Slider } from "@/components/ui/Slider";
 import { useBoardTheme } from "./BoardTheme";
-import { PIN_TYPES } from "./constants";
 import { DRAW_TOOLS, OBJECT_TOOLS, isDraw, isObj } from "./constants";
-import { ColorSwatches, ToolButton } from "./controls";
+import { ToolButton } from "./controls";
+import { ObjectMenu, PinMenu, SheetPanel } from "./ToolbarMenus";
 import type { Tool } from "./model";
 
 export type Group = "draw" | "obj" | "pin";
@@ -261,116 +258,28 @@ export function Toolbar({
       )}
 
       {group === "pin" && (
-        <View style={[card, subPos(6), styles.objectList]}>
-          {PIN_TYPES.map(([key, icon, name, mime]) => (
-            <Pressable
-              key={key}
-              onPress={() => {
-                actions.pickPin(mime);
-                menu.setGroup(null);
-              }}
-              style={styles.objectRow}
-            >
-              <MaterialCommunityIcons name={icon} size={20} color={T.text} style={styles.objectGlyph} />
-              <Text style={{ color: T.text }}>{name}</Text>
-            </Pressable>
-          ))}
-          {(
-            [
-              ["microphone", "Record audio", actions.recordAudio],
-              ["video-outline", "Record video", actions.recordVideo],
-            ] as const
-          ).map(([icon, name, run]) => (
-            <Pressable
-              key={name}
-              onPress={() => {
-                run();
-                menu.setGroup(null);
-              }}
-              style={styles.objectRow}
-            >
-              <MaterialCommunityIcons name={icon} size={20} color={T.text} style={styles.objectGlyph} />
-              <Text style={{ color: T.text }}>{name}</Text>
-            </Pressable>
-          ))}
-          <Pressable
-            onPress={() => {
-              actions.openWidgets();
-              menu.setGroup(null);
-            }}
-            style={styles.objectRow}
-          >
-            <MaterialCommunityIcons
-              name="widgets-outline"
-              size={20}
-              color={T.text}
-              style={styles.objectGlyph}
-            />
-            <Text style={{ color: T.text }}>Widgets</Text>
-          </Pressable>
-        </View>
+        <PinMenu style={[card, subPos(6)]} actions={actions} close={() => menu.setGroup(null)} />
       )}
 
       {group === "obj" && (
-        <View style={[card, subPos(2), styles.objectList]}>
-          {OBJECT_TOOLS.map(([key, icon, name]) => (
-            <Pressable
-              key={key}
-              onPress={() => choose(key)}
-              style={[styles.objectRow, { backgroundColor: tool === key ? T.sel : "transparent" }]}
-            >
-              <MaterialCommunityIcons name={icon} size={20} color={T.text} style={styles.objectGlyph} />
-              <Text style={{ color: T.text }}>{name}</Text>
-            </Pressable>
-          ))}
+        <ObjectMenu style={[card, subPos(2)]} tool={tool} choose={choose}>
           <View style={{ flexDirection: "row" }}>
             {colorButton}
             {sizeButton}
           </View>
-        </View>
+        </ObjectMenu>
       )}
 
       {sheet && (
-        <View style={[card, sheetPos, { padding: 12 }]}>
-          {sheet === "color" ? (
-            <View style={styles.pickerBox}>
-              <ColorPicker value={c.color} onChange={actions.setColor} />
-            </View>
-          ) : sheet === "scale" ? (
-            <>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  marginBottom: 4,
-                }}
-              >
-                <Text style={[styles.sheetLabel, { color: T.text }]}>Scale {zoomPct}%</Text>
-                <Pressable
-                  onPress={() => actions.setZoom(100)}
-                  style={{
-                    paddingHorizontal: 12,
-                    paddingVertical: 4,
-                    borderRadius: 14,
-                    backgroundColor: T.sel,
-                  }}
-                >
-                  <Text style={{ color: T.text, fontWeight: "700" }}>100%</Text>
-                </Pressable>
-              </View>
-              <Slider v={zoomPct} min={20} max={500} on={actions.setZoom} />
-            </>
-          ) : (
-            <>
-              <Text style={[styles.sheetLabel, { color: T.text }]}>
-                {isEraser ? "Eraser size" : "Thickness"} {c.width}
-              </Text>
-              <Slider v={c.width} min={1} max={isEraser ? 80 : 40} on={actions.setWidth} />
-              {hasColor && <ColorSwatches v={c.color} on={actions.setColor} />}
-            </>
-          )}
-        </View>
+        <SheetPanel
+          style={[card, sheetPos]}
+          sheet={sheet}
+          c={c}
+          zoomPct={zoomPct}
+          isEraser={isEraser}
+          hasColor={hasColor}
+          actions={actions}
+        />
       )}
     </>
   );
@@ -383,9 +292,4 @@ const styles = StyleSheet.create({
   scale: { height: 34, alignItems: "center", justifyContent: "center" },
   scaleH: { height: BUTTON, width: 48 },
   subRow: { flexDirection: "row", maxWidth: "96%" },
-  objectList: { width: 190 },
-  objectRow: { flexDirection: "row", alignItems: "center", gap: 10, padding: 8, borderRadius: 16 },
-  objectGlyph: { fontSize: 18, width: 24, textAlign: "center" },
-  pickerBox: { backgroundColor: "#fff", borderRadius: 16, padding: 8 },
-  sheetLabel: { marginBottom: 4 },
 });

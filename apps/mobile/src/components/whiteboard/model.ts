@@ -1,4 +1,4 @@
-import type { WbItem } from "./types";
+import type { Live, WbItem } from "./types";
 export type Tool =
   | "select"
   | "pen"
@@ -193,4 +193,27 @@ export function rotatedLine(o: WbItem, deg: number) {
   const a = rotPt({ x: o.x, y: o.y }, c, deg);
   const b = rotPt({ x: o.x + o.w, y: o.y + o.h }, c, deg);
   return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+}
+
+/** Dashed outline box of the selected item (for lines and arrows: the box around both ends). */
+export function selectionBox(o: WbItem, map: Map<string, WbItem>) {
+  if (!isArrow(o.kind)) return box(o);
+  const { a, b } = ends(o, map);
+  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
+}
+
+/** Live preview of the shape being dragged out (null unless a shape is being drawn). */
+export function ghostOf(draft: Live | null, tool: Tool, c: { color: string; width: number }): WbItem | null {
+  if (draft?.k !== "shape") return null;
+  const p = draft.p ?? draft.s,
+    ar = isArrow(tool);
+  return {
+    _id: "ghost",
+    kind: tool,
+    x: ar ? draft.s.x : Math.min(draft.s.x, p.x),
+    y: ar ? draft.s.y : Math.min(draft.s.y, p.y),
+    w: ar ? p.x - draft.s.x : Math.abs(p.x - draft.s.x),
+    h: ar ? p.y - draft.s.y : Math.abs(p.y - draft.s.y),
+    style: { ...defStyle, stroke: c.color, sw: c.width, fill: "none" },
+  };
 }

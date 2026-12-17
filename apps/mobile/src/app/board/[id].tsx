@@ -1,14 +1,11 @@
 import { useRef, useState } from "react";
 import { View } from "react-native";
-import Svg from "react-native-svg";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import * as DocumentPicker from "expo-document-picker";
-import * as Clipboard from "expo-clipboard";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSettings } from "@/services/settings";
 import { BoardThemeProvider, useBoardTheme } from "@/components/whiteboard/BoardTheme";
 import { INITIAL_TOOL_CONFIG } from "@/components/whiteboard/constants";
-import { Tool, defStyle, isArrow, box, ends, hit, Pt } from "@/components/whiteboard/model";
+import { Tool, isArrow, hit, Pt, ghostOf, selectionBox } from "@/components/whiteboard/model";
 import { BoardHeader } from "@/components/whiteboard/BoardHeader";
 import { CollabBar, Toast } from "@/components/collab/CollabBar";
 import { LockOverlay, lockedByOther } from "@/components/collab/LockOverlay";
@@ -21,12 +18,9 @@ import { useCamera } from "@/hooks/useCamera";
 import { useGestures } from "@/hooks/useGestures";
 import { useHistory } from "@/hooks/useHistory";
 import { useItemActions } from "@/hooks/useItemActions";
+import { BoardDialogs } from "@/components/whiteboard/BoardDialogs";
 import { EditSheet } from "@/components/whiteboard/EditSheet";
-import { AudioRecorder } from "@/components/whiteboard/AudioRecorder";
-import { WidgetPicker } from "@/components/whiteboard/WidgetPicker";
 import { WidgetContext } from "@/components/whiteboard/widgets/WidgetContext";
-import { EmojiPicker } from "@/components/whiteboard/EmojiPicker";
-import { LinkPrompt } from "@/components/whiteboard/LinkPrompt";
 import { strip } from "@/components/whiteboard/utils";
 import type { Live, WbItem, WbStroke } from "@/components/whiteboard/types";
 import type { EditForm } from "@/components/whiteboard/EditSheet";
@@ -59,7 +53,7 @@ function BoardScreen() {
     ro,
   } = useWhiteboard(id);
   const [tool, setTool] = useState<Tool>("select"),
-    [ctl, setCtl] = useState(false),
+    [, setCtl] = useState(false),
     [cfg, setCfg] = useState(INITIAL_TOOL_CONFIG);
   const [sel, setSelRaw] = useState<string | null>(null),
     [form, setForm] = useState<EditForm | null>(null);
@@ -92,8 +86,7 @@ function BoardScreen() {
     setOver({});
   });
   const live = useRef<Live | null>(null),
-    gone = useRef(new Set<string>()),
-    H = useRef<any>({});
+    gone = useRef(new Set<string>());
   const origin = useRef({ x: 0, y: 0 }),
     lastTap = useRef({ id: "", t: 0 });
 
@@ -139,13 +132,6 @@ function BoardScreen() {
     push({ ref: { id: o._id }, op: "del", s: isS, data: strip(o) });
     (isS ? rmS : rmO)({ id: o._id });
     if (sel === o._id) setSel(null);
-  };
-  const pick = (k: Tool) => {
-    if (k === tool) setCtl((v) => !v);
-    else {
-      setTool(k);
-      setCtl(false);
-    }
   };
   const {
     addEmoji,
@@ -226,34 +212,8 @@ function BoardScreen() {
     tool,
     top,
   });
-  const ghost =
-    draft?.k === "shape"
-      ? (() => {
-          const p = draft.p ?? draft.s,
-            ar = isArrow(tool);
-          return {
-            _id: "ghost",
-            kind: tool,
-            x: ar ? draft.s.x : Math.min(draft.s.x, p.x),
-            y: ar ? draft.s.y : Math.min(draft.s.y, p.y),
-            w: ar ? p.x - draft.s.x : Math.abs(p.x - draft.s.x),
-            h: ar ? p.y - draft.s.y : Math.abs(p.y - draft.s.y),
-            style: { ...defStyle, stroke: c.color, sw: c.width, fill: "none" },
-          };
-        })()
-      : null;
-  const sb =
-    selO &&
-    (() => {
-      if (!isArrow(selO.kind)) return box(selO);
-      const { a, b } = ends(selO, map);
-      return {
-        x: Math.min(a.x, b.x),
-        y: Math.min(a.y, b.y),
-        w: Math.abs(a.x - b.x),
-        h: Math.abs(a.y - b.y),
-      };
-    })();
+  const ghost = ghostOf(draft, tool, c);
+  const sb = selO ? selectionBox(selO, map) : null;
   return (
     <View
       style={{ flex: 1 }}
@@ -356,50 +316,18 @@ function BoardScreen() {
         />
       )}
 
-      <AudioRecorder
-        visible={recorderOpen}
-        onClose={() => setRecorderOpen(false)}
-        onDone={(f) => pinAsset(f, undefined, true)}
-      />
-      <WidgetPicker
-        visible={widgetPicker}
-        onClose={() => setWidgetPicker(false)}
-        onPick={(w) => {
-          setWidgetPicker(false);
-          const m = mid();
-          place(
-            {
-              kind: "widget",
-              text: w.kind,
-              code: JSON.stringify(w.initial()),
-              x: m.x - w.w / 2,
-              y: m.y - w.h / 2,
-              w: w.w,
-              h: w.h,
-              style: { ...defStyle, fill: "none" },
-            },
-            false,
-          );
-        }}
-      />
-      <EmojiPicker
-        visible={emojiPicker}
-        onClose={() => setEmojiPicker(false)}
-        onPick={(emoji) => {
-          setEmojiPicker(false);
-          dropPoint.current = emojiAt.current;
-          addEmoji(emoji);
-          dropPoint.current = null;
-          emojiAt.current = null;
-        }}
-      />
-      <LinkPrompt
-        visible={linkPrompt}
-        onClose={() => setLinkPrompt(false)}
-        onAdd={(url) => {
-          setLinkPrompt(false);
-          addLink(url);
-        }}
+      <BoardDialogs
+        recorder={[recorderOpen, setRecorderOpen]}
+        widgets={[widgetPicker, setWidgetPicker]}
+        emoji={[emojiPicker, setEmojiPicker]}
+        link={[linkPrompt, setLinkPrompt]}
+        pinAsset={pinAsset}
+        place={place}
+        mid={mid}
+        addEmoji={addEmoji}
+        addLink={addLink}
+        dropPoint={dropPoint}
+        emojiAt={emojiAt}
       />
       {!ro && (
         <EditSheet

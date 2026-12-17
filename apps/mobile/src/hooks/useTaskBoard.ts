@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "@/services/api";
+import { errorText } from "@/services/errors";
 import type { Doc } from "@/convex/_generated/dataModel";
 
 export type TaskItem = Doc<"tk_items">;
@@ -47,7 +48,7 @@ export function useTaskBoard(publicId: string) {
       (...a: any[]) =>
         ro
           ? Promise.resolve(null)
-          : Promise.resolve(f(...a)).catch(() => setNote("You can't do that on this board.")),
+          : Promise.resolve(f(...a)).catch((e) => setNote(errorText(e, "You can't do that on this board."))),
     ]),
   );
 

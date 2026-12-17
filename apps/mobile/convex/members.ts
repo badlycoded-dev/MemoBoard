@@ -1,14 +1,26 @@
 /** Sharing: members and roles, invite links (token hashed), invitations to a specific user. */
-import { query, mutation } from "./_generated/server";
+import { query, mutation, MutationCtx } from "./_generated/server";
+import { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { roleOf, viewBoard } from "./access";
+import { LIMITS, ensureRoom } from "./limits";
 
 const roleV = v.union(v.literal("editor"), v.literal("viewer"));
 const sha256 = async (s: string) =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+/** The owner counts as a member, so a board holds the owner plus `membersPerBoard - 1` others. */
+const memberRoom = (ctx: MutationCtx, boardId: Id<"boards">) =>
+  ensureRoom(
+    ctx.db
+      .query("board_members")
+      .withIndex("by_board", (q) => q.eq("boardId", boardId))
+      .take(LIMITS.membersPerBoard - 1),
+    LIMITS.membersPerBoard - 1,
+    `This board is full (${LIMITS.membersPerBoard} people).`,
+  );
 const ownerOnly = async (ctx: any, boardId: any) => {
   const b = await ctx.db.get(boardId);
   if ((await roleOf(ctx, b)) !== "owner") throw new Error("Only the owner can do this");
@@ -127,6 +139,7 @@ export const join = mutation({
     const b = await ctx.db.get(inv.boardId);
     if (!b || b.access === 1) throw new Error("This board is no longer available");
     if ((await roleOf(ctx, b)) === null) {
+      await memberRoom(ctx, b._id);
       await ctx.db.insert("board_members", {
         boardId: b._id,
         userId: uid,
@@ -243,13 +256,15 @@ export const respond = mutation({
     if (!accept) return null;
     const b = await ctx.db.get(i.boardId);
     if (!b || b.access === 1) throw new Error("This board is no longer available");
-    if ((await roleOf(ctx, b)) === null)
+    if ((await roleOf(ctx, b)) === null) {
+      await memberRoom(ctx, b._id);
       await ctx.db.insert("board_members", {
         boardId: b._id,
         userId: uid,
         role: i.role,
         joinedAt: Date.now(),
       });
+    }
     return { publicId: b.publicId, type: b.type };
   },
 });

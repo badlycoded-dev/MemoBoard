@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMutation } from "convex/react";
+import { errorText } from "@/services/errors";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { api } from "@/services/api";
@@ -14,7 +15,7 @@ export default function Join() {
   useEffect(() => {
     join({ token })
       .then((r: any) => router.replace(boardPath(r.type, r.publicId)))
-      .catch((e) => setErr(String(e?.message ?? e).replace(/^.*Error:\s*/, "")));
+      .catch((e) => setErr(errorText(e, String(e?.message ?? e).replace(/^.*Error:\s*/, ""))));
   }, [token]);
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 14, padding: 24 }}>

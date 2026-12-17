@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text } from "react-native";
 import { typeOf } from "@/components/dashboard/meta";
 import { Heading, SettingsScreen } from "@/components/settings/shared";
 import { useBoardTheme } from "@/components/whiteboard/BoardTheme";

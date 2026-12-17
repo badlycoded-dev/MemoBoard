@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { api } from "@/services/api";
 import { useGuard } from "@/hooks/useGuard";
+import { errorText } from "@/services/errors";
 
 /**
  * Data layer of a whiteboard: board, strokes and objects (loaded page by page), presence, and every
@@ -42,7 +43,7 @@ export function useWhiteboard(publicId: string) {
   const roRef = useRef(false);
   roRef.current = ro;
   const blocked = () => roRef.current,
-    onErr = () => setNote("You can't edit this board.");
+    onErr = (e: unknown) => setNote(errorText(e, "You can't edit this board."));
   const addS = useGuard(rawAddS, blocked, onErr),
     rmS = useGuard(rawRmS, blocked, onErr);
   const addO = useGuard(rawAddO, blocked, onErr),
@@ -71,8 +72,8 @@ export function useWhiteboard(publicId: string) {
             setNote("Someone changed this item first. Your edit was saved as a draft.");
           else if (r?.status === "draft_full") setNote("Draft limit reached (5). Discard a draft first.");
           return r;
-        } catch {
-          setNote("You can't edit this board.");
+        } catch (e) {
+          setNote(errorText(e, "You can't edit this board."));
           return null;
         }
       });

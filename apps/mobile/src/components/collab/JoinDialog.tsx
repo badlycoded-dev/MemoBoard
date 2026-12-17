@@ -1,3 +1,4 @@
+import { errorText } from "@/services/errors";
 import { useRouter } from "expo-router";
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
@@ -23,9 +24,12 @@ export function JoinDialog({ visible, onClose }: { visible: boolean; onClose: ()
   };
   const fail = (e: any) =>
     setErr(
-      String(e?.message ?? e)
-        .replace(/^.*Error:\s*/, "")
-        .split("\n")[0],
+      errorText(
+        e,
+        String(e?.message ?? e)
+          .replace(/^.*Error:\s*/, "")
+          .split("\n")[0],
+      ),
     );
   const go = async () => {
     setErr("");

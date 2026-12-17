@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { canView, roleOf } from "./access";
+import { LIMITS, ensureRoom } from "./limits";
 import { getAuthUserId } from "@convex-dev/auth/server";
 const owned = async (ctx: MutationCtx, id: Id<"boards">) => {
   const uid = await getAuthUserId(ctx);
@@ -60,6 +61,14 @@ export const create = mutation({
   handler: async (ctx, { name, type, mode, columns }) => {
     const uid = await getAuthUserId(ctx);
     if (!uid) throw new Error("Not signed in");
+    await ensureRoom(
+      ctx.db
+        .query("boards")
+        .withIndex("by_owner", (q) => q.eq("ownerId", uid))
+        .take(LIMITS.boardsPerUser),
+      LIMITS.boardsPerUser,
+      `You can own up to ${LIMITS.boardsPerUser} boards. Delete one to create a new one.`,
+    );
     const publicId = Math.random().toString(36).slice(2, 10);
     const boardId = await ctx.db.insert("boards", {
       publicId,
