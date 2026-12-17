@@ -15,7 +15,7 @@ const SAVE_DELAY_MS = 800;
  *  - `onNote(message)` is called with short notices ("Anna is editing this note").
  */
 export function useNote(board: any, onNote: (message: string) => void) {
-  const doc: any = useQuery(api.notes.get, board ? { boardId: board._id } : "skip");
+  const doc: any = useQuery(api.notes.get, board?._id ? { boardId: board._id } : "skip");
   const save = useMutation(api.notes.save);
   const lockNote = useMutation(api.notes.lock);
   const unlockNote = useMutation(api.notes.unlock);
@@ -33,7 +33,7 @@ export function useNote(board: any, onNote: (message: string) => void) {
   }, [doc?.content]);
 
   const flush = async (content: string) => {
-    if (!board) return;
+    if (!board?._id) return;
     setStatus("saving");
     const r: any = await save({ boardId: board._id, content }).catch(() => null);
     if (r?.status === "locked") {
@@ -59,7 +59,7 @@ export function useNote(board: any, onNote: (message: string) => void) {
 
   // The lock is held only while editing; "denied" means someone else is editing.
   useLock(
-    editing && canEdit && board ? board._id : null,
+    editing && canEdit && board?._id ? board._id : null,
     ({ id: boardId }) => lockNote({ boardId }),
     ({ id: boardId }) => unlockNote({ boardId }),
     (who) => {
