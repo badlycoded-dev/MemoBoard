@@ -13,8 +13,10 @@ import type * as account from "../account.js";
 import type * as auth from "../auth.js";
 import type * as boards from "../boards.js";
 import type * as cleanup from "../cleanup.js";
+import type * as counts from "../counts.js";
 import type * as crons from "../crons.js";
 import type * as drafts from "../drafts.js";
+import type * as flags from "../flags.js";
 import type * as http from "../http.js";
 import type * as kanban from "../kanban.js";
 import type * as limits from "../limits.js";
@@ -24,6 +26,7 @@ import type * as objects from "../objects.js";
 import type * as presence from "../presence.js";
 import type * as strokes from "../strokes.js";
 import type * as users from "../users.js";
+import type * as widgetOps from "../widgetOps.js";
 
 import type {
   ApiFromModules,
@@ -37,8 +40,10 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   boards: typeof boards;
   cleanup: typeof cleanup;
+  counts: typeof counts;
   crons: typeof crons;
   drafts: typeof drafts;
+  flags: typeof flags;
   http: typeof http;
   kanban: typeof kanban;
   limits: typeof limits;
@@ -48,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   presence: typeof presence;
   strokes: typeof strokes;
   users: typeof users;
+  widgetOps: typeof widgetOps;
 }>;
 
 /**

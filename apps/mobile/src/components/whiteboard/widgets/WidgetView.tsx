@@ -22,7 +22,7 @@ const Btn = ({ icon, on, off, label }: { icon?: any; on: () => void; off?: boole
 );
 
 /** Text field that keeps a local draft and saves when focus leaves it. */
-function Field({ value, onSave, editable, style, placeholder }: any) {
+function Field({ value, onSave, editable, style, placeholder, multiline }: any) {
   const [v, setV] = useState(value);
   useEffect(() => setV(value), [value]);
   return (
@@ -32,6 +32,7 @@ function Field({ value, onSave, editable, style, placeholder }: any) {
       onEndEditing={() => v !== value && onSave(v)}
       editable={editable}
       placeholder={placeholder}
+      multiline={multiline}
       placeholderTextColor={MUTED}
       style={style}
     />
@@ -40,17 +41,18 @@ function Field({ value, onSave, editable, style, placeholder }: any) {
 
 /** Draws the content of a widget object. Called from the media overlay layer. */
 export function WidgetView({ o }: { o: any }) {
-  const { canEdit, save } = useContext(WidgetContext);
+  const { canEdit, save, op, canVote } = useContext(WidgetContext);
   const st = stateOf(o);
   const set = (next: any) => canEdit && save(o._id, next);
+  const inc = (by: number) => canEdit && op(o._id, { t: "inc", key: "n", by });
   switch (o.text) {
     case "counter":
       return (
         <View style={s.box}>
           <Text style={s.big}>{st.n ?? 0}</Text>
           <View style={s.row}>
-            <Btn icon="minus" off={!canEdit} on={() => set({ ...st, n: (st.n ?? 0) - 1 })} />
-            <Btn icon="plus" off={!canEdit} on={() => set({ ...st, n: (st.n ?? 0) + 1 })} />
+            <Btn icon="minus" off={!canEdit} on={() => inc(-1)} />
+            <Btn icon="plus" off={!canEdit} on={() => inc(1)} />
             <Btn icon="restart" off={!canEdit} on={() => set({ ...st, n: 0 })} />
           </View>
         </View>
@@ -60,7 +62,32 @@ export function WidgetView({ o }: { o: any }) {
     case "timer":
       return <Timer st={st} set={set} canEdit={canEdit} />;
     case "poll":
-      return <Poll st={st} set={set} canEdit={canEdit} />;
+      return (
+        <Poll
+          st={st}
+          set={set}
+          canEdit={canEdit}
+          canVote={canVote}
+          vote={(option) => op(o._id, { t: "vote", option })}
+        />
+      );
+    case "dice":
+      return <Dice st={st} set={set} canEdit={canEdit} />;
+    case "clock":
+      return <Clock st={st} set={set} canEdit={canEdit} />;
+    case "note":
+      return (
+        <View style={[s.box, { alignItems: "stretch", justifyContent: "flex-start" }]}>
+          <Field
+            value={st.t ?? ""}
+            editable={canEdit}
+            multiline
+            placeholder="Write something…"
+            onSave={(t: string) => set({ ...st, t })}
+            style={[s.input, { flex: 1, textAlignVertical: "top", fontSize: 16 }]}
+          />
+        </View>
+      );
     default:
       return (
         <View style={s.box}>
@@ -114,6 +141,51 @@ function Checklist({ st, set, canEdit }: P) {
   );
 }
 
+const SIDES = [4, 6, 8, 10, 12, 20];
+
+/** Rolls for everyone: the result is saved, so all devices see the same number. */
+function Dice({ st, set, canEdit }: P) {
+  const sides: number = st.sides ?? 6;
+  const roll = () => set({ ...st, v: 1 + Math.floor(Math.random() * sides), rolls: (st.rolls ?? 0) + 1 });
+  return (
+    <View style={s.box}>
+      <Pressable disabled={!canEdit} onPress={roll} style={s.die}>
+        <Text style={s.big}>{st.v || "?"}</Text>
+      </Pressable>
+      <View style={s.row}>
+        {SIDES.map((n) => (
+          <Pressable key={n} disabled={!canEdit} onPress={() => set({ ...st, sides: n, v: 0 })}>
+            <Text style={[s.small, n === sides && { color: BLUE, fontSize: 14 }]}>d{n}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={s.small}>{canEdit ? "Tap the die to roll" : "Only editors can roll"}</Text>
+    </View>
+  );
+}
+
+/** Shows the time of the device it is on. The format (12 / 24 hour) is shared. */
+function Clock({ st, set, canEdit }: P) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const h24 = st.h24 !== false;
+  const text = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: !h24 });
+  return (
+    <View style={s.box}>
+      <Text style={s.big}>{text}</Text>
+      <Pressable disabled={!canEdit} onPress={() => set({ ...st, h24: !h24 })}>
+        <Text style={s.small}>
+          {h24 ? "24-hour" : "12-hour"}
+          {canEdit ? " (tap to change)" : ""}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
 const mmss = (sec: number) =>
   `${Math.floor(sec / 60)}:${String(Math.max(0, Math.floor(sec % 60))).padStart(2, "0")}`;
 
@@ -154,21 +226,11 @@ function Timer({ st, set, canEdit }: P) {
 }
 
 /** Poll: tap an option to vote, tap again to withdraw. One vote per person per option. */
-function Poll({ st, set, canEdit }: P) {
+function Poll({ st, set, canEdit, canVote, vote }: P & { canVote: boolean; vote: (option: number) => void }) {
   const me: any = useQuery(api.users.me);
   const opts: { t: string; v: string[] }[] = st.opts ?? [];
   const total = opts.reduce((n, x) => n + x.v.length, 0) || 1;
-  const toggle = (i: number) => {
-    if (!me) return;
-    set({
-      ...st,
-      opts: opts.map((x, k) =>
-        k !== i
-          ? { ...x, v: x.v.filter((u) => u !== me._id) }
-          : { ...x, v: x.v.includes(me._id) ? x.v.filter((u) => u !== me._id) : [...x.v, me._id] },
-      ),
-    });
-  };
+  const toggle = (i: number) => me && canVote && vote(i);
   return (
     <View style={[s.box, { alignItems: "stretch", justifyContent: "flex-start", gap: 6 }]}>
       <Field
@@ -182,7 +244,7 @@ function Poll({ st, set, canEdit }: P) {
         return (
           <Pressable
             key={i}
-            disabled={!canEdit}
+            disabled={!canVote}
             onPress={() => toggle(i)}
             style={[s.opt, mine && { borderColor: BLUE }]}
           >
@@ -229,6 +291,15 @@ const s = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     backgroundColor: BLUE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  die: {
+    width: 84,
+    height: 84,
+    borderRadius: 18,
+    borderWidth: 3,
+    borderColor: BLUE,
     alignItems: "center",
     justifyContent: "center",
   },

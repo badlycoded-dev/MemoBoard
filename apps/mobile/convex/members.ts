@@ -1,9 +1,9 @@
 /** Sharing: members and roles, invite links (token hashed), invitations to a specific user. */
-import { query, mutation, MutationCtx } from "./_generated/server";
+import { query, mutation, MutationCtx, QueryCtx } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { roleOf, viewBoard } from "./access";
+import { roleOf, userOf, viewBoard } from "./access";
 import { LIMITS, ensureRoom } from "./limits";
 
 const roleV = v.union(v.literal("editor"), v.literal("viewer"));
@@ -21,9 +21,9 @@ const memberRoom = (ctx: MutationCtx, boardId: Id<"boards">) =>
     LIMITS.membersPerBoard - 1,
     `This board is full (${LIMITS.membersPerBoard} people).`,
   );
-const ownerOnly = async (ctx: any, boardId: any) => {
+const ownerOnly = async (ctx: QueryCtx | MutationCtx, boardId: Id<"boards">) => {
   const b = await ctx.db.get(boardId);
-  if ((await roleOf(ctx, b)) !== "owner") throw new Error("Only the owner can do this");
+  if (!b || (await roleOf(ctx, b)) !== "owner") throw new Error("Only the owner can do this");
   return b;
 };
 
@@ -37,7 +37,7 @@ export const list = query({
       .withIndex("by_board", (q) => q.eq("boardId", boardId))
       .take(200);
     const who = async (id: string, role: string) => {
-      const u: any = await ctx.db.get(id as any);
+      const u = await userOf(ctx, id);
       return { userId: id, role, name: u?.name ?? u?.email ?? "Unknown", image: u?.image ?? null };
     };
     return [await who(b.ownerId, "owner"), ...(await Promise.all(ms.map((m) => who(m.userId, m.role))))];
@@ -78,6 +78,14 @@ export const createInvite = mutation({
   },
   handler: async (ctx, { boardId, role, expiresInHours, maxUses }) => {
     await ownerOnly(ctx, boardId);
+    await ensureRoom(
+      ctx.db
+        .query("invite_links")
+        .withIndex("by_board", (q) => q.eq("boardId", boardId))
+        .take(LIMITS.inviteLinksPerBoard),
+      LIMITS.inviteLinksPerBoard,
+      `A board can have up to ${LIMITS.inviteLinksPerBoard} invite links. Revoke one to create a new one.`,
+    );
     const bytes = crypto.getRandomValues(new Uint8Array(16));
     const token = Array.from(bytes)
       .map((b) => b.toString(16).padStart(2, "0"))
@@ -159,7 +167,7 @@ export const findUser = query({
   handler: async (ctx, { boardId, email }) => {
     const b = await ctx.db.get(boardId);
     if ((await roleOf(ctx, b)) !== "owner") return null;
-    const u: any = await ctx.db
+    const u = await ctx.db
       .query("users")
       .withIndex("email", (q) => q.eq("email", email.trim().toLowerCase()))
       .first();
@@ -184,7 +192,15 @@ export const inviteUser = mutation({
         .take(100)
     ).find((i) => i.boardId === boardId);
     if (dup) await ctx.db.patch(dup._id, { role });
-    else
+    else {
+      await ensureRoom(
+        ctx.db
+          .query("board_invites")
+          .withIndex("by_board", (q) => q.eq("boardId", boardId))
+          .take(LIMITS.invitesPerBoard),
+        LIMITS.invitesPerBoard,
+        `A board can have up to ${LIMITS.invitesPerBoard} pending invitations.`,
+      );
       await ctx.db.insert("board_invites", {
         boardId,
         toUserId: userId,
@@ -192,6 +208,7 @@ export const inviteUser = mutation({
         invitedBy: (await getAuthUserId(ctx))!,
         createdAt: Date.now(),
       });
+    }
   },
 });
 export const boardInvites = query({
@@ -204,7 +221,7 @@ export const boardInvites = query({
       .take(50);
     return Promise.all(
       rows.map(async (i) => {
-        const u: any = await ctx.db.get(i.toUserId as any);
+        const u = await userOf(ctx, i.toUserId);
         return { _id: i._id, role: i.role, name: u?.name ?? u?.email ?? "Unknown" };
       }),
     );
@@ -231,7 +248,7 @@ export const myInvites = query({
     const out = await Promise.all(
       rows.map(async (i) => {
         const b = await ctx.db.get(i.boardId);
-        const from: any = await ctx.db.get(i.invitedBy as any);
+        const from = await userOf(ctx, i.invitedBy);
         return b && b.access !== 1
           ? {
               _id: i._id,

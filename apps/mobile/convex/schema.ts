@@ -154,6 +154,12 @@ export default defineSchema({
     lockedName: v.optional(v.string()),
     lockedAt: v.optional(v.number()),
   }).index("by_board", ["boardId"]),
+  board_counts: defineTable({
+    // how many objects / tasks a board holds (for limits); see counts.ts
+    boardId: v.id("boards"),
+    objects: v.optional(v.number()),
+    tasks: v.optional(v.number()),
+  }).index("by_board", ["boardId"]),
   wb_drafts: defineTable({
     // edits that lost a conflict; max 5 per whiteboard
     boardId: v.id("boards"),

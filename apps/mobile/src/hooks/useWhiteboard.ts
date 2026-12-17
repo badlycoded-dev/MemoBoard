@@ -3,6 +3,7 @@ import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { api } from "@/services/api";
 import { useGuard } from "@/hooks/useGuard";
 import { errorText } from "@/services/errors";
+import { PARTIAL_UPDATES } from "@/services/flags";
 
 /**
  * Data layer of a whiteboard: board, strokes and objects (loaded page by page), presence, and every
@@ -34,7 +35,8 @@ export function useWhiteboard(publicId: string) {
     rawPatch: any = useMutation(api.objects.patch),
     lockO: any = useMutation(api.objects.lock),
     unlockO: any = useMutation(api.objects.unlock),
-    setWidgetState = useMutation(api.objects.widgetState);
+    setWidgetState = useMutation(api.objects.widgetState),
+    widgetOp = useMutation(api.objects.widgetOp);
   const me: any = useQuery(api.users.me);
   const presence: any[] = useQuery(api.presence.list, args) ?? [];
   const [note, setNote] = useState<string | null>(null);
@@ -63,7 +65,11 @@ export function useWhiteboard(publicId: string) {
       .then(async () => {
         const cached = objsRef.current.find((o) => o._id === a.id)?.updatedAt;
         const mine = seen.current.get(a.id);
-        const base = mine !== undefined && mine >= (cached ?? 0) ? mine : cached;
+        const base = !PARTIAL_UPDATES
+          ? undefined
+          : mine !== undefined && mine >= (cached ?? 0)
+            ? mine
+            : cached;
         try {
           const r = await rawRef.current({ ...a, base });
           if (r?.status === "ok") seen.current.set(a.id, r.updatedAt);
@@ -94,6 +100,7 @@ export function useWhiteboard(publicId: string) {
     lockO,
     unlockO,
     setWidgetState,
+    widgetOp,
     upUrl,
     me,
     presence,

@@ -1,6 +1,7 @@
 /** Daily housekeeping: removes presence rows nobody refreshed and conflict drafts nobody resolved. */
 import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { cleanupEnabled } from "./flags";
 
 const DAY = 24 * 60 * 60 * 1000;
 export const PRESENCE_MAX_AGE = DAY; // someone not seen for a day is gone
@@ -10,6 +11,8 @@ const BATCH = 200;
 export const run = internalMutation({
   args: {},
   handler: async (ctx) => {
+    // Switch: set CLEANUP_ENABLED=false in the Convex dashboard (Settings → Environment Variables) to pause it.
+    if (!cleanupEnabled()) return;
     const now = Date.now();
     const presence = await ctx.db
       .query("presence")

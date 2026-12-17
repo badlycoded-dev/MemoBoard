@@ -6,6 +6,8 @@ export const LIMITS = {
   membersPerBoard: 50, // owner + editors + viewers
   objectsPerBoard: 1500, // whiteboard items
   tasksPerBoard: 1500, // task cards (including trashed ones)
+  invitesPerBoard: 50, // pending invitations to a specific person
+  inviteLinksPerBoard: 20, // invite links (including used up / expired ones)
 };
 
 /**

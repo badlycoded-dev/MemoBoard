@@ -1,5 +1,5 @@
 /**
- * Widgets = small live tools placed on a whiteboard (counter, checklist, timer, poll).
+ * Widgets = small live tools placed on a whiteboard (counter, checklist, timer, poll, dice, clock, note).
  *
  * A widget is an ordinary whiteboard object with `kind: "widget"`:
  *   - `text` holds the widget kind (see WidgetKind),
@@ -9,7 +9,7 @@
  *
  * To add a widget: add it to WIDGETS here and add a branch in `WidgetView.tsx`.
  */
-export type WidgetKind = "counter" | "checklist" | "timer" | "poll";
+export type WidgetKind = "counter" | "checklist" | "timer" | "poll" | "dice" | "clock" | "note";
 
 export type WidgetDef = {
   kind: WidgetKind;
@@ -55,6 +55,18 @@ export const WIDGETS: WidgetDef[] = [
       ],
     }),
   },
+  // sides = number of faces; v = last roll (0 = not rolled yet); rolls = how many times it was rolled
+  {
+    kind: "dice",
+    label: "Dice",
+    icon: "dice-multiple-outline",
+    w: 200,
+    h: 190,
+    initial: () => ({ sides: 6, v: 0, rolls: 0 }),
+  },
+  // h24 = 24-hour format; every device shows its own local time
+  { kind: "clock", label: "Clock", icon: "clock-outline", w: 220, h: 130, initial: () => ({ h24: true }) },
+  { kind: "note", label: "Note card", icon: "note-text-outline", w: 240, h: 200, initial: () => ({ t: "" }) },
 ];
 
 export const widgetDef = (kind?: string) => WIDGETS.find((w) => w.kind === kind);

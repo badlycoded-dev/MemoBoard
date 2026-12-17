@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useLatest } from "@/hooks/useLatest";
 import { PanResponder, Pressable, Text, TextInput, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Slider } from "./ui/Slider";
@@ -67,26 +68,27 @@ const HUE = ["#f00", "#ff0", "#0f0", "#0ff", "#00f", "#f0f", "#f00"];
 const SAVED = ["#12275C", "#E4572E", "#2BA84A", "#8E44AD", "#F2A900", "#1E88E5", "#7A4A21", "#111111"];
 
 function Square({ h, s, v, on, size }: any) {
-  const S = useRef<any>({});
-  S.current = { on, size };
+  const S = useLatest({ on, size });
   const o = useRef({ x: 0, y: 0 });
   const set = (x: number, y: number) => {
     const z = S.current.size,
       q = (n: number) => Math.max(0, Math.min(1, n / z));
     S.current.on(q(x), 1 - q(y));
   };
-  const pr = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (e) => {
-        o.current = { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY };
-        set(o.current.x, o.current.y);
-      },
-      onPanResponderMove: (_, g) => set(o.current.x + g.dx, o.current.y + g.dy),
-    }),
-  ).current;
+  const pr = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: (e) => {
+          o.current = { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY };
+          set(o.current.x, o.current.y);
+        },
+        onPanResponderMove: (_, g) => set(o.current.x + g.dx, o.current.y + g.dy),
+      }),
+    [], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const hue = toHex({ ...hsv2rgb(h, 1, 1), a: 255 });
   return (
     <View {...pr.panHandlers} style={{ width: size, height: size, borderRadius: 14, overflow: "hidden" }}>

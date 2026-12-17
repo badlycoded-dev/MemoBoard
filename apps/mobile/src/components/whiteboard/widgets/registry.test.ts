@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { WIDGETS, stateOf, widgetDef } from "./registry";
+
+describe("widget registry", () => {
+  it("has unique kinds, positive sizes and a JSON-safe starting state", () => {
+    expect(new Set(WIDGETS.map((w) => w.kind)).size).toBe(WIDGETS.length);
+    for (const w of WIDGETS) {
+      expect(w.w).toBeGreaterThan(0);
+      expect(w.h).toBeGreaterThan(0);
+      expect(JSON.parse(JSON.stringify(w.initial()))).toEqual(w.initial());
+    }
+  });
+  it("offers counter, checklist, timer, poll, dice, clock and note", () => {
+    expect(WIDGETS.map((w) => w.kind)).toEqual([
+      "counter",
+      "checklist",
+      "timer",
+      "poll",
+      "dice",
+      "clock",
+      "note",
+    ]);
+  });
+  it("starts a die unrolled with 6 sides", () => {
+    expect(widgetDef("dice")?.initial()).toEqual({ sides: 6, v: 0, rolls: 0 });
+  });
+});
+
+describe("stateOf", () => {
+  it("parses the saved state", () => {
+    expect(stateOf({ text: "counter", code: '{"n":4}' })).toEqual({ n: 4 });
+  });
+  it("falls back to the starting state when missing or broken", () => {
+    expect(stateOf({ text: "counter" })).toEqual({ n: 0 });
+    expect(stateOf({ text: "counter", code: "{oops" })).toEqual({ n: 0 });
+    expect(stateOf({ text: "nope", code: "{oops" })).toEqual({});
+  });
+});

@@ -1,5 +1,8 @@
 /** Whiteboard objects (shapes, text, files, links): add, conflict-checked patch, locks, remove. */
-import { LIMITS, ensureRoom } from "./limits";
+import { partialUpdates } from "./flags";
+import { applyOp } from "./widgetOps";
+import { LIMITS } from "./limits";
+import { release, reserve } from "./counts";
 import { query, mutation } from "./_generated/server";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
@@ -61,11 +64,10 @@ export const add = mutation({
   },
   handler: async (ctx, a) => {
     await editBoard(ctx, a.boardId);
-    await ensureRoom(
-      ctx.db
-        .query("wb_objects")
-        .withIndex("by_board", (q) => q.eq("boardId", a.boardId))
-        .take(LIMITS.objectsPerBoard),
+    await reserve(
+      ctx,
+      a.boardId,
+      "objects",
       LIMITS.objectsPerBoard,
       `This board holds up to ${LIMITS.objectsPerBoard} items. Delete some to add more.`,
     );
@@ -104,7 +106,7 @@ export const patch = mutation({
     await editBoard(ctx, o.boardId);
     const uid = (await getAuthUserId(ctx))!;
     if (heldByOther(o, uid)) return { status: "locked" as const, by: o.lockedName ?? "Someone" };
-    if (o.updatedAt !== undefined && base !== o.updatedAt) {
+    if (partialUpdates() && o.updatedAt !== undefined && base !== o.updatedAt) {
       const n = (
         await ctx.db
           .query("wb_drafts")
@@ -140,6 +142,34 @@ export const widgetState = mutation({
     await ctx.db.patch(id, { code: state });
   },
 });
+// Atomic widget change (see widgetOps.ts). "inc" (counter, ...) needs edit rights; "vote" only needs the right to view
+// the board, so viewers can vote in polls.
+export const widgetOp = mutation({
+  args: {
+    id: v.id("wb_objects"),
+    op: v.union(
+      v.object({ t: v.literal("inc"), key: v.string(), by: v.number() }),
+      v.object({ t: v.literal("vote"), option: v.number() }),
+    ),
+  },
+  handler: async (ctx, { id, op }) => {
+    const o = await ctx.db.get(id);
+    if (!o || o.kind !== "widget") return;
+    const uid = await getAuthUserId(ctx);
+    if (!uid) throw new Error("Not signed in");
+    if (op.t === "inc") await editBoard(ctx, o.boardId);
+    else if (!(await viewBoard(ctx, o.boardId))) throw new Error("Not allowed");
+    let state: Record<string, unknown> = {};
+    try {
+      state = o.code ? JSON.parse(o.code) : {};
+    } catch {
+      state = {};
+    }
+    const code = JSON.stringify(applyOp(state, op, uid));
+    if (code.length > 20_000) throw new Error("Widget state too large");
+    await ctx.db.patch(id, { code });
+  },
+});
 // Editing lock: taken when an item is selected, refreshed by a heartbeat, released on deselect.
 export const lock = mutation({
   args: { id: v.id("wb_objects") },
@@ -169,6 +199,7 @@ export const remove = mutation({
     await editBoard(ctx, o.boardId);
     if (o.file) await ctx.storage.delete(o.file.storageId).catch(() => {});
     await ctx.db.delete(id);
+    await release(ctx, o.boardId, "objects");
   },
 });
 export const uploadUrl = mutation({

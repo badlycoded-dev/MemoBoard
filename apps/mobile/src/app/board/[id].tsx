@@ -9,6 +9,7 @@ import { Tool, isArrow, hit, Pt, ghostOf, selectionBox } from "@/components/whit
 import { BoardHeader } from "@/components/whiteboard/BoardHeader";
 import { CollabBar, Toast } from "@/components/collab/CollabBar";
 import { LockOverlay, lockedByOther } from "@/components/collab/LockOverlay";
+import { errorText } from "@/services/errors";
 import { useWhiteboard } from "@/hooks/useWhiteboard";
 import { useLock } from "@/hooks/useLock";
 import { Toolbar } from "@/components/whiteboard/Toolbar";
@@ -45,6 +46,7 @@ function BoardScreen() {
     lockO,
     unlockO,
     setWidgetState,
+    widgetOp,
     upUrl,
     me,
     presence,
@@ -226,6 +228,11 @@ function BoardScreen() {
         value={{
           canEdit: !ro,
           save: (id, state) => setWidgetState({ id: id as any, state: JSON.stringify(state) }),
+          op: (id, op) =>
+            widgetOp({ id: id as any, op }).catch((e) =>
+              setNote(errorText(e, "Could not change the widget.")),
+            ),
+          canVote: !!me && !!board,
         }}
       >
         <LayerStack strokes={strokes} objs={objs} map={map} cam={cam} />

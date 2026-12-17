@@ -3,7 +3,7 @@ import { query, mutation, internalMutation, MutationCtx } from "./_generated/ser
 import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
-import { canView, roleOf } from "./access";
+import { canView, roleOf, userOf } from "./access";
 import { LIMITS, ensureRoom } from "./limits";
 import { getAuthUserId } from "@convex-dev/auth/server";
 const owned = async (ctx: MutationCtx, id: Id<"boards">) => {
@@ -33,7 +33,7 @@ export const list = query({
         ms.map(async (m) => {
           const b = await ctx.db.get(m.boardId);
           if (!b || b.access === 1) return null;
-          const o: any = await ctx.db.get(b.ownerId as any);
+          const o = await userOf(ctx, b.ownerId);
           return { ...b, role: m.role, ownerName: o?.name ?? o?.email ?? "Someone" };
         }),
       )
@@ -133,6 +133,7 @@ export const purge = internalMutation({
       "wb_drafts",
       "nt_docs",
       "presence",
+      "board_counts",
       "invite_links",
       "board_invites",
       "board_members",

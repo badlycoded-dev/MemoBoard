@@ -30,8 +30,13 @@ export async function canEdit(ctx: Ctx, b: Doc<"boards"> | null): Promise<boolea
 export const LOCK_MS = 45_000; // a lock not refreshed for this long is considered abandoned
 export const heldByOther = (o: { lockedBy?: string; lockedAt?: number }, uid: string) =>
   !!o.lockedBy && o.lockedBy !== uid && Date.now() - (o.lockedAt ?? 0) < LOCK_MS;
+/** The `users` row for an id stored as a plain string (null if it is not a user id). */
+export async function userOf(ctx: Ctx, id: string) {
+  const uid = ctx.db.normalizeId("users", id);
+  return uid ? ctx.db.get(uid) : null;
+}
 export async function userName(ctx: Ctx, uid: string): Promise<string> {
-  const u: any = await ctx.db.get(uid as Id<"users">);
+  const u = await userOf(ctx, uid);
   return u?.name ?? u?.email ?? "Someone";
 }
 export async function viewBoard(ctx: Ctx, id: Id<"boards">) {

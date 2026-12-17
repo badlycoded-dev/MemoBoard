@@ -23,11 +23,20 @@ Home-screen widgets and some native modules need a development build, not Expo G
 - `src/widgets/`: Android home-screen widgets (see its README)
 - `convex/`: schema and server functions (see `access.ts` for permissions)
 
+## Backend settings
+
+Set in the Convex dashboard (Settings → Environment Variables):
+
+- `CLEANUP_ENABLED`: set to `false` to pause the daily cleanup of old presence rows and conflict drafts (default: on).
+- `USE_PARTIAL_UPDATE_SYSTEM`: set to `false` to turn off conflict drafts on whiteboards (last write wins). Use `EXPO_PUBLIC_USE_PARTIAL_UPDATE_SYSTEM` in `.env.local` for the app.
+- Limits (boards per user, people per board, items and tasks per board) are constants in `convex/limits.ts`.
+
 ## Checks
 
 ```bash
 npx tsc --noEmit
 npx expo lint
+npm test
 ```
 
 See `TODO.md` for planned work and `AGENTS.md` for coding rules.
