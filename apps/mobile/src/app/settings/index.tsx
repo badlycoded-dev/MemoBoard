@@ -2,8 +2,8 @@ import { Pressable, Text } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { isAndroid } from "@/services/platform";
-import { SettingsScreen } from "@/components/settings/shared";
-import { useBoardTheme } from "@/components/whiteboard/BoardTheme";
+import { SettingsScreen } from "@/features/settings/components/shared";
+import { useBoardTheme } from "@/features/whiteboard/components/BoardTheme";
 
 const PAGES = [
   ["whiteboards", "Whiteboards", "draw"],

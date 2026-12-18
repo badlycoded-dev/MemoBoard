@@ -1,4 +1,5 @@
 /** Whiteboard objects (shapes, text, files, links): add, conflict-checked patch, locks, remove. */
+import { untrack } from "./files";
 import { partialUpdates } from "./flags";
 import { applyOp } from "./widgetOps";
 import { LIMITS } from "./limits";
@@ -74,8 +75,7 @@ export const add = mutation({
     return ctx.db.insert("wb_objects", { ...a, updatedAt: Date.now() });
   },
 });
-// Only these fields can change. boardId, kind and file are immutable.
-// Only these fields can change. boardId, kind and file are immutable.
+// Only these fields can change. boardId and kind are immutable; `file` can only be replaced by a file the person uploaded.
 // `base` is the updatedAt the client saw when it made the edit. If the object changed since,
 // the edit is saved as a draft (max 5 per whiteboard) instead of overwriting the other change.
 export const patch = mutation({
@@ -98,6 +98,7 @@ export const patch = mutation({
       flipY: nul(v.boolean()),
       fromId: nul(v.string()),
       toId: nul(v.string()),
+      file: v.optional(v.object({ storageId: v.id("_storage"), name: v.string() })),
     }),
   },
   handler: async (ctx, { id, patch, base }) => {
@@ -123,6 +124,19 @@ export const patch = mutation({
         createdAt: Date.now(),
       });
       return { status: "draft" as const };
+    }
+    if (patch.file) {
+      // Replacing the file: the new one must be an upload of this person (already counted in their storage);
+      // the old one is deleted so it does not stay in storage.
+      const mine = await ctx.db
+        .query("files")
+        .withIndex("by_storage", (q) => q.eq("storageId", patch.file!.storageId))
+        .unique();
+      if (o.kind !== "pin" || !mine || mine.userId !== uid) throw new Error("Not allowed");
+      if (o.file && o.file.storageId !== patch.file.storageId) {
+        await ctx.storage.delete(o.file.storageId).catch(() => {});
+        await untrack(ctx, o.file.storageId);
+      }
     }
     const updatedAt = Date.now();
     await ctx.db.patch(id, { ...cleanPatch(patch), updatedAt });
@@ -150,6 +164,8 @@ export const widgetOp = mutation({
     op: v.union(
       v.object({ t: v.literal("inc"), key: v.string(), by: v.number() }),
       v.object({ t: v.literal("vote"), option: v.number() }),
+      v.object({ t: v.literal("check"), index: v.number(), done: v.boolean() }),
+      v.object({ t: v.literal("item"), index: v.number(), text: v.string() }),
     ),
   },
   handler: async (ctx, { id, op }) => {
@@ -157,7 +173,7 @@ export const widgetOp = mutation({
     if (!o || o.kind !== "widget") return;
     const uid = await getAuthUserId(ctx);
     if (!uid) throw new Error("Not signed in");
-    if (op.t === "inc") await editBoard(ctx, o.boardId);
+    if (op.t !== "vote") await editBoard(ctx, o.boardId);
     else if (!(await viewBoard(ctx, o.boardId))) throw new Error("Not allowed");
     let state: Record<string, unknown> = {};
     try {
@@ -197,7 +213,10 @@ export const remove = mutation({
     const o = await ctx.db.get(id);
     if (!o) return;
     await editBoard(ctx, o.boardId);
-    if (o.file) await ctx.storage.delete(o.file.storageId).catch(() => {});
+    if (o.file) {
+      await ctx.storage.delete(o.file.storageId).catch(() => {});
+      await untrack(ctx, o.file.storageId);
+    }
     await ctx.db.delete(id);
     await release(ctx, o.boardId, "objects");
   },

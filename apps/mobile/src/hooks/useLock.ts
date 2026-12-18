@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { useLatest } from "./useLatest";
 
 /** Holds an editing lock on `id` while it is set: re-taken every 15s, released on change/unmount.
  *  `onDenied(by)` fires if someone else holds it. Errors (e.g. viewer role) are ignored. */
@@ -8,8 +9,7 @@ export function useLock(
   unlock: (a: { id: any }) => Promise<any>,
   onDenied: (by: string) => void,
 ) {
-  const deny = useRef(onDenied);
-  deny.current = onDenied;
+  const deny = useLatest(onDenied);
   useEffect(() => {
     if (!id) return;
     let alive = true;

@@ -7,6 +7,7 @@ export const LIMITS = {
   objectsPerBoard: 1500, // whiteboard items
   tasksPerBoard: 1500, // task cards (including trashed ones)
   invitesPerBoard: 50, // pending invitations to a specific person
+  storagePerUserBytes: 500 * 1024 * 1024, // uploaded files of one person (whiteboards, tasks, notes, avatar)
   inviteLinksPerBoard: 20, // invite links (including used up / expired ones)
 };
 

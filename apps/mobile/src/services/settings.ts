@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ScreenOrientation from "expo-screen-orientation";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 // Tiny persisted settings store. Add future settings to this type.
 export type Settings = {
@@ -68,14 +68,13 @@ export const setSettings = (patch: Partial<Settings>) => {
   publish();
 };
 
+const subscribe = (notify: () => void) => {
+  subscribers.add(notify);
+  return () => {
+    subscribers.delete(notify);
+  };
+};
+
 export const useSettings = () => {
-  const [settings, set] = useState(current);
-  useEffect(() => {
-    subscribers.add(set);
-    set(current);
-    return () => {
-      subscribers.delete(set);
-    };
-  }, []);
-  return settings;
+  return useSyncExternalStore(subscribe, getSettings);
 };

@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { usePan } from "@/hooks/usePan";
+import { useRef, useState } from "react";
 import { useLatest } from "@/hooks/useLatest";
-import { PanResponder, Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { Slider } from "./ui/Slider";
 
@@ -75,20 +76,13 @@ function Square({ h, s, v, on, size }: any) {
       q = (n: number) => Math.max(0, Math.min(1, n / z));
     S.current.on(q(x), 1 - q(y));
   };
-  const pr = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: (e) => {
-          o.current = { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY };
-          set(o.current.x, o.current.y);
-        },
-        onPanResponderMove: (_, g) => set(o.current.x + g.dx, o.current.y + g.dy),
-      }),
-    [], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  const pr = usePan({
+    grant: (x, y) => {
+      o.current = { x, y };
+      set(x, y);
+    },
+    move: (dx, dy) => set(o.current.x + dx, o.current.y + dy),
+  });
   const hue = toHex({ ...hsv2rgb(h, 1, 1), a: 255 });
   return (
     <View {...pr.panHandlers} style={{ width: size, height: size, borderRadius: 14, overflow: "hidden" }}>

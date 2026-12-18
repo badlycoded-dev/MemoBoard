@@ -1,6 +1,6 @@
 import { Pressable, Switch, Text, View } from "react-native";
-import { BoardManager, Choice, Heading, SettingsScreen } from "@/components/settings/shared";
-import { useBoardTheme } from "@/components/whiteboard/BoardTheme";
+import { BoardManager, Choice, Heading, SettingsScreen } from "@/features/settings/components/shared";
+import { useBoardTheme } from "@/features/whiteboard/components/BoardTheme";
 import { setSettings, useSettings } from "@/services/settings";
 import { accents } from "@/theme/theme";
 

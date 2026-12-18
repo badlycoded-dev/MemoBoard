@@ -134,6 +134,7 @@ export const purge = internalMutation({
       "nt_docs",
       "presence",
       "board_counts",
+      "files",
       "invite_links",
       "board_invites",
       "board_members",
@@ -143,6 +144,7 @@ export const purge = internalMutation({
         .take(budget);
       for (const r of rows) {
         if (t === "wb_objects" && r.file) await ctx.storage.delete(r.file.storageId).catch(() => {});
+        if (t === "files") await ctx.storage.delete(r.storageId).catch(() => {});
         await ctx.db.delete(r._id);
       }
       budget -= rows.length;

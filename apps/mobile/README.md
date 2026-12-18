@@ -16,12 +16,13 @@ Home-screen widgets and some native modules need a development build, not Expo G
 
 ## Structure
 
-- `src/app/`: thin route screens (Expo Router)
-- `src/components/`: UI per feature (`whiteboard/`, `tasks/`, `dashboard/`, `collab/`, ...)
-- `src/hooks/`: data and behaviour hooks (`useNote`, `useItemActions`, `useGestures`, ...)
-- `src/services/`: settings, routes, platform flags (`platform.ts` is the only place that checks the OS)
+- `src/app/`: routes only (Expo Router); each file re-exports a screen from `src/features/`
+- `src/features/<feature>/`: one folder per feature (`whiteboard`, `tasks`, `notes`, `dashboard`, `collab`, `settings`, `account`), each with its screen(s), `components/` and `hooks/`
+- `src/components/`: pieces shared by several features (`ui/`, `ColorPicker`)
+- `src/hooks/`: small shared hooks (`useGuard`, `useLatest`, `useLock`, `useHomeWidgets`)
+- `src/services/`: settings, routes, platform flags, uploads, errors (`platform.ts` is the only place that checks the OS)
 - `src/widgets/`: Android home-screen widgets (see its README)
-- `convex/`: schema and server functions (see `access.ts` for permissions)
+- `convex/`: schema and server functions (see `access.ts` for permissions, `limits.ts` for limits)
 
 ## Backend settings
 

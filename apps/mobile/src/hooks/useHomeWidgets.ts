@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { api } from "@/services/api";
 import { isAndroid } from "@/services/platform";
 import { useSettings } from "@/services/settings";
-import { typeOf } from "@/components/dashboard/meta";
+import { typeOf } from "@/features/dashboard/components/meta";
 
 /** Removes the most common markdown marks so a note reads fine as plain widget text. */
 const plain = (md: string) =>

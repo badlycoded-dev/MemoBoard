@@ -1,6 +1,7 @@
-import { useMemo, useRef } from "react";
+import { usePan } from "@/hooks/usePan";
+import { useRef } from "react";
 import { useLatest } from "@/hooks/useLatest";
-import { PanResponder, View } from "react-native";
+import { View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 const BLUE = "#2848E0";
 // Dependency-free slider; optional gradient track via `colors`.
@@ -25,20 +26,13 @@ export function Slider({
     const a = S.current;
     a.on(Math.round(a.min + Math.max(0, Math.min(1, x / a.w)) * (a.max - a.min)));
   };
-  const pr = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: (e) => {
-          x0.current = e.nativeEvent.locationX;
-          set(x0.current);
-        },
-        onPanResponderMove: (_, g) => set(x0.current + g.dx),
-      }),
-    [], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  const pr = usePan({
+    grant: (x) => {
+      x0.current = x;
+      set(x);
+    },
+    move: (dx) => set(x0.current + dx),
+  });
   const f = ((v - min) / (max - min)) * w;
   return (
     <View {...pr.panHandlers} style={{ width: w, height: 30, justifyContent: "center" }}>

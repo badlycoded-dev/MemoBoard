@@ -3,11 +3,18 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { api } from "@/services/api";
-import { Avatar } from "@/components/account/Avatar";
-import { PasswordInput } from "@/components/account/PasswordInput";
+import { Avatar } from "@/features/account/components/Avatar";
+import { StorageBar } from "@/features/account/components/StorageBar";
+import { PasswordInput } from "@/features/account/components/PasswordInput";
 import { useChangeAvatar } from "@/services/account";
-import { ConfirmDialog, Dialog, Heading, HoldToDelete, SettingsScreen } from "@/components/settings/shared";
-import { useBoardTheme } from "@/components/whiteboard/BoardTheme";
+import {
+  ConfirmDialog,
+  Dialog,
+  Heading,
+  HoldToDelete,
+  SettingsScreen,
+} from "@/features/settings/components/shared";
+import { useBoardTheme } from "@/features/whiteboard/components/BoardTheme";
 import { useSettings } from "@/services/settings";
 
 function Body() {
@@ -89,6 +96,9 @@ function Body() {
           <Text style={{ color: T.text, opacity: 0.6 }}>{me?.email}</Text>
         </View>
       </View>
+
+      <Heading text="Storage" />
+      <StorageBar />
 
       <Heading text="Change password" />
       <View style={{ gap: 10 }}>

@@ -154,6 +154,17 @@ export default defineSchema({
     lockedName: v.optional(v.string()),
     lockedAt: v.optional(v.number()),
   }).index("by_board", ["boardId"]),
+  files: defineTable({
+    // an uploaded file and who it counts against (see files.ts)
+    storageId: v.id("_storage"),
+    userId: v.string(),
+    boardId: v.optional(v.id("boards")),
+    size: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_board", ["boardId"])
+    .index("by_storage", ["storageId"]),
   board_counts: defineTable({
     // how many objects / tasks a board holds (for limits); see counts.ts
     boardId: v.id("boards"),

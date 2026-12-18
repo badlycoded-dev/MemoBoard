@@ -1,9 +1,9 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
 import { Pressable, Text } from "react-native";
-import { typeOf } from "@/components/dashboard/meta";
-import { Heading, SettingsScreen } from "@/components/settings/shared";
-import { useBoardTheme } from "@/components/whiteboard/BoardTheme";
+import { typeOf } from "@/features/dashboard/components/meta";
+import { Heading, SettingsScreen } from "@/features/settings/components/shared";
+import { useBoardTheme } from "@/features/whiteboard/components/BoardTheme";
 import { api } from "@/services/api";
 import { setSettings, useSettings } from "@/services/settings";
 
