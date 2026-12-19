@@ -77,3 +77,35 @@ describe("drafts.apply uses cleanPatch", () => {
     expect(patches).toEqual([]);
   });
 });
+
+import { itemUpdate } from "./kanban";
+
+describe("kanban.itemUpdate uses cleanPatch", () => {
+  const item = { _id: "i1", boardId: "b1", title: "A", description: "old", columnId: "c1", status: "open" };
+  it("writes changed fields, clears nulls and skips unchanged ones", async () => {
+    const { ctx, patches } = makeCtx({ b1: board, i1: item });
+    await run(itemUpdate, ctx, {
+      id: "i1",
+      by: "Me",
+      patch: { title: "B", description: null, importance: undefined },
+    });
+    const [id, written] = patches[0];
+    expect(id).toBe("i1");
+    expect(written.title).toBe("B");
+    expect(written.description).toBeUndefined();
+    expect("importance" in written).toBe(false);
+  });
+  it("does nothing when nothing changed", async () => {
+    const { ctx, patches } = makeCtx({ b1: board, i1: item });
+    await run(itemUpdate, ctx, { id: "i1", by: "Me", patch: { title: "A" } });
+    expect(patches).toEqual([]);
+  });
+  it("refuses while someone else holds the lock", async () => {
+    const locked = { ...item, lockedBy: "other", lockedAt: Date.now(), lockedName: "Sam" };
+    const { ctx, patches } = makeCtx({ b1: board, i1: locked });
+    expect(await run(itemUpdate, ctx, { id: "i1", by: "Me", patch: { title: "B" } })).toEqual({
+      locked: "Sam",
+    });
+    expect(patches).toEqual([]);
+  });
+});

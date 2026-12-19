@@ -1,6 +1,7 @@
+import { useAudioPlayer } from "expo-audio";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { api } from "@/services/api";
 import { WidgetContext } from "./WidgetContext";
@@ -218,6 +219,16 @@ function Timer({ st, set, canEdit }: P) {
   }, [running]);
   const left = running ? Math.max(0, (st.endAt - now) / 1000) : (st.left ?? st.total);
   const finished = running && left <= 0;
+  // Beeps when the countdown reaches zero while the board is open (not for a timer that had already ended).
+  const player = useAudioPlayer(require("../../../../../assets/sounds/timer-end.wav"));
+  const wasFinished = useRef(finished);
+  useEffect(() => {
+    if (finished && !wasFinished.current) {
+      player.seekTo(0);
+      player.play();
+    }
+    wasFinished.current = finished;
+  }, [finished, player]);
   const addMinutes = (m: number) => {
     const total = Math.max(60, (st.total ?? 300) + m * 60);
     set({ total, left: total, endAt: null });
