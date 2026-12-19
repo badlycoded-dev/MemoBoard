@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Stack } from "expo-router";
 import { ConvexReactClient, useConvexAuth } from "convex/react";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
@@ -8,6 +9,7 @@ import { AuthScreen } from "@/features/account/components/AuthScreen";
 import { OfflineBanner, useOnline } from "@/features/account/components/OfflineBanner";
 import { useHomeWidgets } from "@/hooks/useHomeWidgets";
 import { isWeb } from "@/services/platform";
+import { allowPlayback } from "@/services/audio";
 import { colors } from "@/theme/colors";
 
 const convex = new ConvexReactClient(process.env.EXPO_PUBLIC_CONVEX_URL!, { unsavedChangesWarning: false });
@@ -25,6 +27,8 @@ function HomeWidgetSync() {
 
 function Gate() {
   const { isLoading, isAuthenticated } = useConvexAuth();
+  // Sound must work for everyone who opens a board (also on silent), not only for the person who recorded it.
+  useEffect(() => void allowPlayback(), []);
   const online = useOnline();
   // The saved session token is read from device storage; with no token we show log in / sign up.
   if (isLoading)

@@ -2,10 +2,12 @@ import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { defStyle, type Pt, type Tool } from "@/features/whiteboard/components/model";
+import type { PinKind } from "@/features/whiteboard/components/constants";
 import type { EditForm } from "@/features/whiteboard/components/EditSheet";
 import type { HistoryEntry } from "@/features/whiteboard/hooks/useHistory";
 import type { WbItem } from "@/features/whiteboard/components/types";
 import {
+  TEXT_PICKER_TYPES,
   embedSize,
   isAudio,
   isPdf,
@@ -19,7 +21,7 @@ export type ItemActionDeps = {
   linkAt: MutableRefObject<Pt | null>;
   dropPoint: MutableRefObject<Pt | null>;
   board?: { _id: string } | null;
-  upload: (blob: Blob, mimeType?: string | null) => Promise<string>;
+  upload: (blob: Blob, mimeType?: string | null, name?: string) => Promise<string>;
   /** Shows a failed upload (for example "storage limit reached"). */
   onError: (e: unknown) => void;
   patchO: (a: { id: string; patch: Record<string, unknown> }) => Promise<unknown>;
@@ -54,14 +56,14 @@ export function useItemActions(deps: ItemActionDeps) {
     setTool,
     setGrp,
     setSheet,
-    setLinkPrompt,
     dim,
     W,
   } = deps;
 
-  // Widgets keep their own state in text/code, so the generic edit sheet must never open for them.
+  // Widgets keep their own state in text/code, and task links have nothing to edit, so the edit sheet never opens for them.
   const openEdit = (o: any) =>
     o.kind !== "widget" &&
+    o.kind !== "task" &&
     setForm({
       id: o._id,
       o,
@@ -116,7 +118,7 @@ export function useItemActions(deps: ItemActionDeps) {
     if (r.canceled) return;
     const a = r.assets[0],
       blob = await (await fetch(a.uri)).blob();
-    const storageId = await upload(blob, a.mimeType).catch(onError);
+    const storageId = await upload(blob, a.mimeType, a.name).catch(onError);
     if (!storageId) return;
     await patchO({ id: form.id, patch: { file: { storageId, name: a.name } } });
   };
@@ -203,25 +205,25 @@ export function useItemActions(deps: ItemActionDeps) {
     );
   };
   /**
-   * Uploads a local file (picked, or just recorded) and places it on the board.
-   * `recorded` items open ready to play (audio player / video player); picked files start as chips.
+   * Uploads a local file (picked, photographed or recorded) and places it on the board:
+   * images, videos and audio open ready to view / play, PDFs open as a viewer, other files start as chips.
    */
   const pinAsset = async (
     a: { uri: string; name: string; mimeType?: string | null },
-    at: Pt | null = dropPoint.current,
-    recorded = false,
+    at: Pt | null = null,
   ) => {
     const blob = await (await fetch(a.uri)).blob();
-    const storageId = await upload(blob, a.mimeType).catch(onError);
+    const storageId = await upload(blob, a.mimeType, a.name).catch(onError);
     if (!storageId) return;
     const file = { storageId, name: a.name };
     const m = at ?? mid();
     const audio = isAudio(a.name);
-    const pdf = isPdf(a.name); // PDFs open as a viewer right away
-    const showVideo = recorded && isVideo(a.name);
-    const w = audio ? 270 : pdf ? 420 : showVideo ? 320 : 230;
-    const h = audio ? 84 : pdf ? 560 : showVideo ? 240 : 46;
-    place(
+    const pdf = isPdf(a.name);
+    const video = isVideo(a.name);
+    const img = isImg(a.name);
+    const w = audio ? 270 : pdf ? 420 : video || img ? 320 : 230;
+    const h = audio ? 84 : pdf ? 560 : video || img ? 240 : 46;
+    await place(
       {
         kind: "pin",
         x: m.x - w / 2,
@@ -229,37 +231,74 @@ export function useItemActions(deps: ItemActionDeps) {
         w,
         h,
         file,
-        showContent: showVideo || pdf,
+        showContent: video || pdf || img,
         style: { ...defStyle, fill: "none" },
       },
       false,
     );
   };
-  /** Records a video with the camera app (native) or picks one (web) and places it on the board. */
-  const recordVideo = async () => {
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) return;
-    const r = await ImagePicker.launchCameraAsync({ mediaTypes: ["videos"], videoMaxDuration: 120 });
+  /** Opens the device's file picker (several files at once) and places every chosen file, a little apart. */
+  const pickFiles = async (kind: PinKind) => {
+    const type =
+      kind === "image"
+        ? "image/*"
+        : kind === "audio"
+          ? "audio/*"
+          : kind === "video"
+            ? "video/*"
+            : kind === "text"
+              ? TEXT_PICKER_TYPES
+              : "*/*";
+    const r = await DocumentPicker.getDocumentAsync({ type, multiple: true, copyToCacheDirectory: true });
     if (r.canceled) return;
-    const a = r.assets[0];
-    const ext = (a.fileName ?? a.uri).split(".").pop()?.toLowerCase();
-    const name = a.fileName ?? `video-${Date.now()}.${ext && ext.length <= 4 ? ext : "mp4"}`;
-    await pinAsset({ uri: a.uri, name, mimeType: a.mimeType ?? "video/mp4" }, dropPoint.current, true);
+    const base = mid();
+    for (const [i, a] of r.assets.entries())
+      await pinAsset(
+        { uri: a.uri, name: a.name, mimeType: a.mimeType },
+        { x: base.x + i * 28, y: base.y + i * 28 },
+      );
   };
-  const addPin = async (mime = "*/*") => {
-    const at = dropPoint.current;
-    if (mime === "link") {
-      linkAt.current = at;
-      setLinkPrompt(true);
-      return;
-    }
-    const r = await DocumentPicker.getDocumentAsync({ type: mime, copyToCacheDirectory: true });
+  /** Takes a photo or records a video with the phone's camera (a file picker on web) and places it on the board. */
+  const capture = async (kind: "image" | "video") => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) return onError(new Error("Camera permission is needed."));
+    const r = await ImagePicker.launchCameraAsync(
+      kind === "video"
+        ? { mediaTypes: ["videos"], videoMaxDuration: 120 }
+        : { mediaTypes: ["images"], quality: 0.85 },
+    );
     if (r.canceled) return;
     const a = r.assets[0];
-    await pinAsset({ uri: a.uri, name: a.name, mimeType: a.mimeType }, at);
+    const e = (a.fileName ?? a.uri).split(".").pop()?.toLowerCase();
+    const fallback = kind === "video" ? "mp4" : "jpg";
+    const name =
+      a.fileName ??
+      `${kind === "video" ? "video" : "photo"}-${Date.now()}.${e && e.length <= 4 ? e : fallback}`;
+    await pinAsset({
+      uri: a.uri,
+      name,
+      mimeType: a.mimeType ?? (kind === "video" ? "video/mp4" : "image/jpeg"),
+    });
+  };
+  /** Puts a link to a task of the attached task board on the whiteboard (it shows the task's current title). */
+  const addTaskLink = (t: { _id: string; title: string }) => {
+    const m = mid();
+    place(
+      {
+        kind: "task",
+        taskId: t._id,
+        text: t.title,
+        x: m.x - 120,
+        y: m.y - 26,
+        w: 240,
+        h: 52,
+        style: { ...defStyle, fill: "none" },
+      },
+      false,
+    );
   };
   const loadText = async () => {
-    const r = await DocumentPicker.getDocumentAsync({ type: "text/*", copyToCacheDirectory: true });
+    const r = await DocumentPicker.getDocumentAsync({ type: TEXT_PICKER_TYPES, copyToCacheDirectory: true });
     if (r.canceled) return;
     const a = r.assets[0],
       t = await (await fetch(a.uri)).text();
@@ -292,9 +331,10 @@ export function useItemActions(deps: ItemActionDeps) {
     addTip,
     addCode,
     addLink,
-    addPin,
+    pickFiles,
+    capture,
+    addTaskLink,
     pinAsset,
-    recordVideo,
     loadText,
   };
 }

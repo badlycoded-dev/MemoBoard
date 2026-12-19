@@ -2,21 +2,23 @@ import { useLatest } from "@/hooks/useLatest";
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/services/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { useLock } from "@/hooks/useLock";
 
 /** Text is saved this long after the last keystroke. */
 const SAVE_DELAY_MS = 800;
 
 /**
- * Data layer of a note board: server text, local editing text, debounced auto-save and the
- * editing lock. The screen only decides how it looks.
+ * Data layer of one notebook page: server text, local editing text, debounced auto-save and the
+ * editing lock. The screen only decides how it looks. Use it in a component keyed by `pageId`,
+ * so switching pages starts with fresh state (and saves the old page on the way out).
  *
  *  - `text` is what to show; while `editing` it is the local copy, otherwise it follows the server.
  *  - `change(v)` updates the text and schedules a save; `finish()` saves right away and stops editing.
- *  - `onNote(message)` is called with short notices ("Anna is editing this note").
+ *  - `onNote(message)` is called with short notices ("Anna is editing this page").
  */
-export function useNote(board: any, onNote: (message: string) => void) {
-  const doc: any = useQuery(api.notes.get, board?._id ? { boardId: board._id } : "skip");
+export function useNote(board: any, pageId: Id<"nt_docs"> | undefined, onNote: (message: string) => void) {
+  const doc: any = useQuery(api.notes.get, pageId ? { pageId } : "skip");
   const save = useMutation(api.notes.save);
   const lockNote = useMutation(api.notes.lock);
   const unlockNote = useMutation(api.notes.unlock);
@@ -34,11 +36,11 @@ export function useNote(board: any, onNote: (message: string) => void) {
   }, [doc?.content]);
 
   const flush = async (content: string) => {
-    if (!board?._id) return;
+    if (!pageId) return;
     setStatus("saving");
-    const r: any = await save({ boardId: board._id, content }).catch(() => null);
+    const r: any = await save({ pageId, content }).catch(() => null);
     if (r?.status === "locked") {
-      onNote(`${r.by} is editing this note`);
+      onNote(`${r.by} is editing this page`);
       setEditing(false);
     } else if (r) {
       dirty.current = false;
@@ -60,11 +62,11 @@ export function useNote(board: any, onNote: (message: string) => void) {
 
   // The lock is held only while editing; "denied" means someone else is editing.
   useLock(
-    editing && canEdit && board?._id ? board._id : null,
-    ({ id: boardId }) => lockNote({ boardId }),
-    ({ id: boardId }) => unlockNote({ boardId }),
+    editing && canEdit && pageId ? pageId : null,
+    ({ id: pageId }) => lockNote({ pageId }),
+    ({ id: pageId }) => unlockNote({ pageId }),
     (who) => {
-      onNote(`${who} is editing this note`);
+      onNote(`${who} is editing this page`);
       setEditing(false);
     },
   );

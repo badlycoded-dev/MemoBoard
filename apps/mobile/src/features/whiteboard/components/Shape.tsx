@@ -79,7 +79,14 @@ function ShapeBody({ o, m }: ShapeProps) {
       </>
     );
   }
-  if (o.kind === "widget" || o.kind === "link" || o.kind === "pin" || o.kind === "image" || o.kind === "code")
+  if (
+    o.kind === "widget" ||
+    o.kind === "task" ||
+    o.kind === "link" ||
+    o.kind === "pin" ||
+    o.kind === "image" ||
+    o.kind === "code"
+  )
     return <PinShape o={o} />;
   const tx = (x: number, y: number) =>
     String(o.text ?? "")

@@ -7,6 +7,7 @@ import { useVideoPlayer, VideoView } from "expo-video";
 import { createElement, useEffect, useRef, ReactNode, useMemo, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
+import { allowPlayback } from "@/services/audio";
 import { box } from "./model";
 import { isWeb } from "@/services/platform";
 import { WidgetView } from "./widgets/WidgetView";
@@ -100,8 +101,9 @@ function useScrub(width: number, onSeek: (fraction: number) => void) {
 }
 
 /** Mutes / unmutes a player (kept outside the component: the player object is owned by expo-audio). */
-const muteAudio = (player: { muted: boolean }, on: boolean) => {
+const muteAudio = (player: { muted: boolean; volume: number }, on: boolean) => {
   player.muted = on;
+  if (!on) player.volume = 1;
 };
 
 export function AudioPlayer({ uri, width }: { uri: string; width: number }) {
@@ -113,11 +115,20 @@ export function AudioPlayer({ uri, width }: { uri: string; width: number }) {
   const [peaks, setPeaks] = useState<number[] | null>(null);
   const levels = useMemo(() => (peaks ? peaks.map((v) => 0.12 + 0.88 * v) : waveform(uri, 32)), [uri, peaks]);
   const progress = status.duration ? status.currentTime / status.duration : 0;
+  // Play makes sure sound is allowed (not muted, not in recording mode, also on silent) and restarts a finished clip.
+  const toggle = async () => {
+    if (status.playing) return player.pause();
+    await allowPlayback();
+    muteAudio(player, false);
+    setMuted(false);
+    if (status.duration && status.currentTime >= status.duration - 0.2) await player.seekTo(0);
+    player.play();
+  };
 
   return (
     <View style={styles.audio}>
       <PeaksProbe uri={uri} count={32} onPeaks={setPeaks} />
-      <Pressable onPress={() => (status.playing ? player.pause() : player.play())} style={styles.play}>
+      <Pressable onPress={toggle} style={styles.play}>
         <MaterialCommunityIcons name={status.playing ? "pause" : "play"} size={22} color="#fff" />
       </Pressable>
       <View {...scrub} style={[styles.wave, { width: waveWidth }]}>
@@ -154,6 +165,8 @@ function VideoBox({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri, (p) => {
     p.muted = false;
     p.volume = 1;
+    p.audioMixingMode = "auto";
+    allowPlayback();
   });
   return (
     <VideoView
@@ -187,6 +200,12 @@ function EmbedFrame({ source }: { source: { uri?: string; html?: string; baseUrl
       javaScriptEnabled
       domStorageEnabled
       allowsFullscreenVideo
+      // sound and video must start from the page's own play button, inline, with mixed http/https content allowed
+      mediaPlaybackRequiresUserAction={false}
+      allowsInlineMediaPlayback
+      mixedContentMode="always"
+      allowsProtectedMedia
+      thirdPartyCookiesEnabled
     />
   );
 }

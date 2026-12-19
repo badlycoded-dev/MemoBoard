@@ -1,5 +1,6 @@
 import { Linking } from "react-native";
 import * as Clipboard from "expo-clipboard";
+import { router } from "expo-router";
 import { defStyle, isArrow, type Pt } from "@/features/whiteboard/components/model";
 import { actionAt } from "@/features/whiteboard/components/utils";
 import type { WbItem } from "@/features/whiteboard/components/types";
@@ -13,8 +14,11 @@ function runAction(ctx: GestureCtx, o: WbItem, act: string) {
   if (act === "delete") ctx.del(o, false);
   else if (act === "edit") ctx.openEdit(o);
   else if (act === "download") Linking.openURL(o.fileUrl as string);
-  else if (act === "open") Linking.openURL(o.url as string);
-  else Clipboard.setStringAsync(o.code ?? "");
+  else if (act === "open") {
+    if (o.kind === "task") {
+      if (o.taskBoardPublicId) router.push(`/task/${o.taskBoardPublicId}?item=${o.taskId}` as any);
+    } else Linking.openURL(o.url as string);
+  } else Clipboard.setStringAsync(o.code ?? "");
 }
 
 /** Taps on the copy / download / edit / delete buttons of chips and viewers. */
@@ -72,6 +76,8 @@ export async function gestureUp({ ctx, tools }: GestureEnv) {
     const patch = over[L.id];
     if (!patch) {
       if (L.k === "move" && actionTap(ctx, L.o, L.s)) return;
+      // a tap on a task link opens that task on its task board
+      if (L.k === "move" && L.o.kind === "task") return runAction(ctx, L.o, "open");
       const now = Date.now();
       if (L.k === "move" && lastTap.current.id === L.id && now - lastTap.current.t < 350) openEdit(L.o);
       lastTap.current = { id: L.id, t: now };

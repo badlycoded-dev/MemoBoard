@@ -4,7 +4,8 @@ import { partialUpdates } from "./flags";
 import { applyOp } from "./widgetOps";
 import { LIMITS } from "./limits";
 import { release, reserve } from "./counts";
-import { query, mutation } from "./_generated/server";
+import { query, mutation, type QueryCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
@@ -23,6 +24,15 @@ const style = v.object({
 // Optional; null means "clear this field".
 const nul = (t: any) => v.optional(v.union(v.null(), t));
 
+/** Title and state of a linked task, read live so the link on the whiteboard always shows the current task. */
+const taskInfo = async (ctx: QueryCtx, taskId: Id<"tk_items">) => {
+  const t = await ctx.db.get(taskId);
+  const board = t ? await ctx.db.get(t.boardId) : null;
+  return t
+    ? { taskTitle: t.title, taskStatus: t.status, taskBoardPublicId: board?.publicId ?? null }
+    : { taskTitle: null, taskStatus: "gone", taskBoardPublicId: null };
+};
+
 export const list = query({
   args: { boardId: v.id("boards"), paginationOpts: paginationOptsValidator },
   handler: async (ctx, { boardId, paginationOpts }) => {
@@ -37,6 +47,7 @@ export const list = query({
         res.page.map(async (r) => ({
           ...r,
           fileUrl: r.file ? await ctx.storage.getUrl(r.file.storageId) : null,
+          ...(r.taskId ? await taskInfo(ctx, r.taskId) : {}),
         })),
       ),
     };
@@ -62,9 +73,16 @@ export const add = mutation({
     fromId: v.optional(v.string()),
     toId: v.optional(v.string()),
     file: v.optional(v.object({ storageId: v.id("_storage"), name: v.string() })),
+    taskId: v.optional(v.id("tk_items")),
   },
   handler: async (ctx, a) => {
-    await editBoard(ctx, a.boardId);
+    const board = await editBoard(ctx, a.boardId);
+    if (a.taskId) {
+      // only a task of the task board this whiteboard is attached to can be linked
+      const t = await ctx.db.get(a.taskId);
+      if (!t || !board.parentId || t.boardId !== board.parentId)
+        throw new Error("That task is not on this board's task board");
+    }
     await reserve(
       ctx,
       a.boardId,

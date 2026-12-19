@@ -20,6 +20,10 @@ export type WbItem = {
   _id: string;
   _creationTime?: number;
   kind: string;
+  taskId?: string;
+  taskTitle?: string | null;
+  taskStatus?: string;
+  taskBoardPublicId?: string | null;
   x: number;
   y: number;
   w: number;

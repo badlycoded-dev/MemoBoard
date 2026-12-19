@@ -3,7 +3,7 @@ import { query, mutation, internalMutation, MutationCtx } from "./_generated/ser
 import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
-import { canView, roleOf, userOf } from "./access";
+import { canView, editBoard, roleOf, userOf } from "./access";
 import { LIMITS, ensureRoom } from "./limits";
 import { getAuthUserId } from "@convex-dev/auth/server";
 const owned = async (ctx: MutationCtx, id: Id<"boards">) => {
@@ -23,7 +23,9 @@ export const list = query({
         .withIndex("by_owner", (q) => q.eq("ownerId", uid))
         .order("desc")
         .take(200)
-    ).map((b) => ({ ...b, role: "owner" as const }));
+    )
+      .filter((b) => !b.parentId)
+      .map((b) => ({ ...b, role: "owner" as const }));
     const ms = await ctx.db
       .query("board_members")
       .withIndex("by_user", (q) => q.eq("userId", uid))
@@ -48,7 +50,14 @@ export const byPublicId = query({
       .query("boards")
       .withIndex("by_public", (q) => q.eq("publicId", publicId))
       .unique();
-    return (await canView(ctx, b)) ? { ...b!, role: (await roleOf(ctx, b)) ?? ("viewer" as const) } : null;
+    if (!(await canView(ctx, b))) return null;
+    const parent = b!.parentId ? await ctx.db.get(b!.parentId) : null;
+    return {
+      ...b!,
+      role: (await roleOf(ctx, b)) ?? ("viewer" as const),
+      parentPublicId: parent?.publicId,
+      parentName: parent?.name,
+    };
   },
 });
 export const create = mutation({
@@ -65,7 +74,8 @@ export const create = mutation({
       ctx.db
         .query("boards")
         .withIndex("by_owner", (q) => q.eq("ownerId", uid))
-        .take(LIMITS.boardsPerUser),
+        .take(LIMITS.boardsPerUser)
+        .then((rows) => rows.filter((b) => !b.parentId)),
       LIMITS.boardsPerUser,
       `You can own up to ${LIMITS.boardsPerUser} boards. Delete one to create a new one.`,
     );
@@ -115,8 +125,55 @@ export const remove = mutation({
   args: { id: v.id("boards") },
   handler: async (ctx, { id }) => {
     await owned(ctx, id);
+    const attached = await ctx.db
+      .query("boards")
+      .withIndex("by_parent", (q) => q.eq("parentId", id))
+      .take(10);
+    for (const c of attached) {
+      await ctx.db.delete(c._id);
+      await ctx.scheduler.runAfter(0, internal.boards.purge, { boardId: c._id });
+    }
     await ctx.db.delete(id);
     await ctx.scheduler.runAfter(0, internal.boards.purge, { boardId: id });
+  },
+});
+
+/** The whiteboard attached to a task board (its public id), or null when there is none yet. */
+export const attachedWhiteboard = query({
+  args: { taskBoardId: v.id("boards") },
+  handler: async (ctx, { taskBoardId }) => {
+    const parent = await ctx.db.get(taskBoardId);
+    if (!(await canView(ctx, parent))) return null;
+    const child = await ctx.db
+      .query("boards")
+      .withIndex("by_parent", (q) => q.eq("parentId", taskBoardId))
+      .first();
+    return child ? { publicId: child.publicId, name: child.name } : null;
+  },
+});
+
+/** Creates the whiteboard of a task board (once; an existing one is returned). Owners and editors can do it. */
+export const createAttachedWhiteboard = mutation({
+  args: { taskBoardId: v.id("boards") },
+  handler: async (ctx, { taskBoardId }) => {
+    const parent = await editBoard(ctx, taskBoardId);
+    if (parent.type !== "task" || parent.parentId) throw new Error("Only a task board can have a whiteboard");
+    const old = await ctx.db
+      .query("boards")
+      .withIndex("by_parent", (q) => q.eq("parentId", taskBoardId))
+      .first();
+    if (old) return old.publicId;
+    const publicId = Math.random().toString(36).slice(2, 10);
+    await ctx.db.insert("boards", {
+      publicId,
+      type: "whiteboard",
+      name: `${parent.name} · whiteboard`,
+      ownerId: parent.ownerId,
+      access: parent.access,
+      createdAt: Date.now(),
+      parentId: taskBoardId,
+    });
+    return publicId;
   },
 });
 // Deletes a removed board's children in small batches so no single mutation hits Convex limits.

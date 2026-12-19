@@ -11,10 +11,10 @@ import {
 import { useBoardTheme } from "./BoardTheme";
 import { DRAW_TOOLS, OBJECT_TOOLS, isDraw, isObj } from "./constants";
 import { ToolButton } from "./controls";
-import { ObjectMenu, PinMenu, SheetPanel } from "./ToolbarMenus";
+import { ObjectMenu, SheetPanel } from "./ToolbarMenus";
 import type { Tool } from "./model";
 
-export type Group = "draw" | "obj" | "pin";
+export type Group = "draw" | "obj";
 export type Sheet = "size" | "scale" | "color";
 export type Anchor = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
@@ -34,12 +34,9 @@ export type ToolbarActions = {
   addText: () => void;
   addTip: () => void;
   addCode: () => void;
-  addPin: (mime?: string) => void;
   openEmoji: () => void;
-  openWidgets: () => void;
-  recordAudio: () => void;
-  recordVideo: () => void;
-  pickPin: (mime: string) => void;
+  /** Opens the attach modal (image, audio, video, text file, other file, link, widget, task). */
+  openPin: () => void;
   setZoom: (percent: number) => void;
   setColor: (color: string) => void;
   setWidth: (width: number) => void;
@@ -95,8 +92,7 @@ export function Toolbar({
   const c = cfg[tool];
   const current = [...DRAW_TOOLS, ...OBJECT_TOOLS].find((t) => t[0] === tool);
   const isEraser = tool.startsWith("eraser");
-  const hasSize =
-    tool !== "select" && tool !== "pipette" && !["text", "tip", "code", "emoji", "pin"].includes(tool);
+  const hasSize = tool !== "select" && tool !== "pipette" && !["text", "tip", "code", "emoji"].includes(tool);
   const hasColor = hasSize && !isEraser;
 
   useEffect(() => {
@@ -216,7 +212,14 @@ export function Toolbar({
           <ToolButton icon="format-text" sel={tool === "text"} on={() => choose("text")} />
           <ToolButton icon="lightbulb-on-outline" sel={tool === "tip"} on={() => choose("tip")} />
           <ToolButton icon="code-tags" sel={tool === "code"} on={() => choose("code")} />
-          <ToolButton icon="paperclip" sel={group === "pin"} on={() => toggleGroup("pin")} />
+          <ToolButton
+            icon="paperclip"
+            sel={false}
+            on={() => {
+              menu.setGroup(null);
+              actions.openPin();
+            }}
+          />
           <ToolButton icon="emoticon-outline" sel={tool === "emoji"} on={() => choose("emoji")} />
           <View style={[hz ? styles.dividerH : styles.dividerV, { backgroundColor: T.border }]} />
           <View style={{ opacity: canUndo ? 1 : 0.3 }}>
@@ -255,10 +258,6 @@ export function Toolbar({
             {sizeButton}
           </ScrollView>
         </View>
-      )}
-
-      {group === "pin" && (
-        <PinMenu style={[card, subPos(6)]} actions={actions} close={() => menu.setGroup(null)} />
       )}
 
       {group === "obj" && (

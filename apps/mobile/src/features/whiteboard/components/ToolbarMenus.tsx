@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import { ColorPicker } from "@/components/ColorPicker";
 import { Slider } from "@/components/ui/Slider";
 import { useBoardTheme } from "./BoardTheme";
-import { OBJECT_TOOLS, PIN_TYPES } from "./constants";
+import { OBJECT_TOOLS } from "./constants";
 import { ColorSwatches } from "./controls";
 import type { Tool } from "./model";
 import type { Sheet, ToolbarActions } from "./Toolbar";
@@ -21,32 +21,6 @@ function MenuRow({ icon, name, on, selected }: Row) {
       <MaterialCommunityIcons name={icon} size={20} color={T.text} style={styles.glyph} />
       <Text style={{ color: T.text }}>{name}</Text>
     </Pressable>
-  );
-}
-
-/** Attach menu: file types, record audio / video, widgets. */
-export function PinMenu({
-  style,
-  actions,
-  close,
-}: {
-  style: StyleProp<ViewStyle>;
-  actions: ToolbarActions;
-  close: () => void;
-}) {
-  const then = (run: () => void) => () => {
-    run();
-    close();
-  };
-  return (
-    <View style={[style, styles.list]}>
-      {PIN_TYPES.map(([key, icon, name, mime]) => (
-        <MenuRow key={key} icon={icon} name={name} on={then(() => actions.pickPin(mime))} />
-      ))}
-      <MenuRow icon="microphone" name="Record audio" on={then(actions.recordAudio)} />
-      <MenuRow icon="video-outline" name="Record video" on={then(actions.recordVideo)} />
-      <MenuRow icon="widgets-outline" name="Widgets" on={then(actions.openWidgets)} />
-    </View>
   );
 }
 

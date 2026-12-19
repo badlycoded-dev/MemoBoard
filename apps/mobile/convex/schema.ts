@@ -14,9 +14,12 @@ export default defineSchema({
     showTrash: v.optional(v.boolean()),
     access: v.number(), // 0 admin,1 suspended,2 private,3 link,4 public
     createdAt: v.number(),
+    // A whiteboard attached to a task board: same people, same access (see access.ts), hidden from the dashboard.
+    parentId: v.optional(v.id("boards")),
   })
     .index("by_public", ["publicId"])
-    .index("by_owner", ["ownerId"]),
+    .index("by_owner", ["ownerId"])
+    .index("by_parent", ["parentId"]),
   tk_columns: defineTable({
     boardId: v.id("boards"),
     name: v.string(),
@@ -95,6 +98,7 @@ export default defineSchema({
     flipY: v.optional(v.boolean()),
     fromId: v.optional(v.string()),
     toId: v.optional(v.string()), // arrow links
+    taskId: v.optional(v.id("tk_items")), // kind "task": a link to a task of the attached task board
     file: v.optional(v.object({ storageId: v.id("_storage"), name: v.string() })),
     updatedAt: v.optional(v.number()), // server clock; used to detect conflicting edits
     lockedBy: v.optional(v.string()),
@@ -145,8 +149,10 @@ export default defineSchema({
     .index("by_board_user", ["boardId", "userId"])
     .index("by_seen", ["seenAt"]),
   nt_docs: defineTable({
-    // one markdown document per note board
+    // a page of a notebook (a note board holds one or more pages; old boards have one page without a title)
     boardId: v.id("boards"),
+    title: v.optional(v.string()),
+    order: v.optional(v.number()),
     content: v.string(),
     updatedAt: v.number(),
     updatedBy: v.optional(v.string()),

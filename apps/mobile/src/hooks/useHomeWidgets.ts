@@ -43,7 +43,7 @@ export function useHomeWidgets() {
   const boards: any[] | undefined = useQuery(api.boards.list);
   const noteId = st.widgetNoteId as any;
   const taskId = st.widgetTaskId as any;
-  const note: any = useQuery(api.notes.get, noteId ? { boardId: noteId } : "skip");
+  const note: any = useQuery(api.notes.firstPage, noteId ? { boardId: noteId } : "skip");
   const cols: any[] | undefined = useQuery(api.kanban.colList, taskId ? { boardId: taskId } : "skip");
   const items: any[] | undefined = useQuery(api.kanban.itemList, taskId ? { boardId: taskId } : "skip");
 

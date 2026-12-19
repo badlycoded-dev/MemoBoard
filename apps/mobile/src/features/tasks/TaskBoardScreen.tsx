@@ -1,5 +1,8 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "@/services/api";
+import { errorText } from "@/services/errors";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,7 +17,7 @@ import { useSettings } from "@/services/settings";
 import { TASK_THEMES } from "@/theme/taskThemes";
 
 export default function TaskBoard() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, item } = useLocalSearchParams<{ id: string; item?: string }>();
   const router = useRouter();
   const ins = useSafeAreaInsets();
   const st = useSettings();
@@ -25,13 +28,35 @@ export default function TaskBoard() {
   const showTrash = board?.showTrash ?? st.showTrash;
 
   const [sheet, setSheet] = useState<{ title?: string; options: Opt[] } | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenRaw] = useState<string | null>(null);
+  const [linkUsed, setLinkUsed] = useState(false);
+  /** Opens (or, with null, closes) a task; once a task was opened or closed by hand the `?item=` link is used up. */
+  const setOpenId = (v: string | null) => {
+    setLinkUsed(true);
+    setOpenRaw(v);
+  };
   const [prompt, setPrompt] = useState<{ title: string; initial?: string; on: (v: string) => void } | null>(
     null,
   );
   const [adding, setAdding] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const open = items.find((i) => i._id === openId);
+  // Opened from a task link on the whiteboard (`?item=<task id>`): that task is shown once the items have loaded.
+  const linkedId = !linkUsed && item && items.some((i) => i._id === item) ? item : null;
+  const open = items.find((i) => i._id === (openId ?? linkedId));
+  // The whiteboard that belongs to this task board (created on first use).
+  const wb: { publicId: string } | null | undefined = useQuery(
+    api.boards.attachedWhiteboard,
+    board?._id ? { taskBoardId: board._id } : "skip",
+  );
+  const createWb = useMutation(api.boards.createAttachedWhiteboard);
+  const openWhiteboard = async () => {
+    try {
+      const publicId = wb?.publicId ?? ((await createWb({ taskBoardId: board._id })) as string);
+      router.push(`/board/${publicId}` as any);
+    } catch (e) {
+      setNote(errorText(e, "Could not open the whiteboard."));
+    }
+  };
 
   const A = {
     claim: (it: TaskItem, claim: boolean) => m.claim({ id: it._id, by, claim }),
@@ -137,6 +162,11 @@ export default function TaskBoard() {
             hitSlop={8}
           >
             <MaterialCommunityIcons name="table-column-plus-after" size={24} color={th.colText} />
+          </Pressable>
+        )}
+        {board && (wb || !ro) && (
+          <Pressable onPress={openWhiteboard} hitSlop={8} accessibilityLabel="Whiteboard of this task board">
+            <MaterialCommunityIcons name="draw" size={24} color={th.colText} />
           </Pressable>
         )}
         {board && (

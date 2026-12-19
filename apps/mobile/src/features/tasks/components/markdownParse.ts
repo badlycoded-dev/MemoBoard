@@ -8,10 +8,17 @@ export const mediaKind = (alt: string, url: string): "video" | "audio" | "image"
       ? "audio"
       : "image";
 
+/** `> [!NOTE]` style boxes. */
+export type CalloutKind = "NOTE" | "TIP" | "IMPORTANT" | "WARNING" | "DANGER" | "SUCCESS";
+const CALLOUT_ALIAS: Record<string, CalloutKind> = { INFO: "NOTE", CAUTION: "DANGER" };
+const CALLOUT = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION|DANGER|INFO|SUCCESS)\]\s*(.*)$/i;
+
 export type Block =
   | { t: "h"; n: number; text: string }
   | { t: "p"; text: string }
   | { t: "quote"; text: string }
+  | { t: "callout"; kind: CalloutKind; title: string; text: string }
+  | { t: "spoiler"; title: string; text: string }
   | { t: "code"; lang: string; text: string }
   | { t: "hr" }
   | { t: "table"; head: string[]; rows: string[][]; align: string[] }
@@ -35,6 +42,7 @@ const isBlockStart = (l: string, n?: string) =>
   /^(#{1,6})\s/.test(l) ||
   l.startsWith("```") ||
   l.startsWith(">") ||
+  l.startsWith(":::") ||
   /^\s*([-*+]|\d+\.)\s/.test(l) ||
   /^(-{3,}|\*{3,}|_{3,})$/.test(l.trim()) ||
   (l.includes("|") && isSep(n));
@@ -65,6 +73,14 @@ export function parse(src: string): Block[] {
       else out.push({ t: "code", lang, text: body.join("\n") });
       continue;
     }
+    // :::spoiler Title ... ::: is a block that stays folded until it is tapped
+    const sp = l.match(/^:::\s*spoiler\s*(.*)$/i);
+    if (sp) {
+      const body: string[] = [];
+      while (++i < lines.length && !/^:::\s*$/.test(lines[i])) body.push(lines[i]);
+      out.push({ t: "spoiler", title: sp[1].trim(), text: body.join("\n") });
+      continue;
+    }
     const h = l.match(/^(#{1,6})\s+(.*)/);
     if (h) {
       out.push({ t: "h", n: h[1].length, text: h[2] });
@@ -89,7 +105,16 @@ export function parse(src: string): Block[] {
     if (l.startsWith(">")) {
       const q = [l.replace(/^>\s?/, "")];
       while (i + 1 < lines.length && lines[i + 1].startsWith(">")) q.push(lines[++i].replace(/^>\s?/, ""));
-      out.push({ t: "quote", text: q.join("\n") });
+      const c = q[0].match(CALLOUT);
+      if (c) {
+        const k = c[1].toUpperCase();
+        out.push({
+          t: "callout",
+          kind: CALLOUT_ALIAS[k] ?? (k as CalloutKind),
+          title: c[2].trim(),
+          text: q.slice(1).join("\n"),
+        });
+      } else out.push({ t: "quote", text: q.join("\n") });
       continue;
     }
     if (/^\s*([-*+]|\d+\.)\s/.test(l)) {

@@ -24,7 +24,6 @@ import { useItemActions } from "@/features/whiteboard/hooks/useItemActions";
 import { BoardDialogs } from "@/features/whiteboard/components/BoardDialogs";
 import { EditSheet } from "@/features/whiteboard/components/EditSheet";
 import { WidgetLayer } from "@/features/whiteboard/components/WidgetLayer";
-import { strip } from "@/features/whiteboard/components/utils";
 import type { Live, WbItem, WbStroke } from "@/features/whiteboard/components/types";
 import type { EditForm } from "@/features/whiteboard/components/EditSheet";
 
@@ -74,7 +73,8 @@ function BoardScreen() {
   const dropPoint = useRef<Pt | null>(null);
   const emojiAt = useRef<Pt | null>(null);
   const linkAt = useRef<Pt | null>(null);
-  const pinMime = useRef("*/*");
+  const [pinOpen, setPinOpen] = useState(false);
+  const [taskPickerOpen, setTaskPickerOpen] = useState(false);
   const dim = useRef({ w: 360, h: 640 });
   const {
     cam,
@@ -130,9 +130,10 @@ function BoardScreen() {
     addTip,
     addCode,
     addLink,
-    addPin,
+    pickFiles,
+    capture,
+    addTaskLink,
     pinAsset,
-    recordVideo,
     loadText,
     mid,
     place,
@@ -159,7 +160,6 @@ function BoardScreen() {
   const { setColor, change, pan } = useGestures({
     W,
     addCode,
-    addPin,
     addS,
     addText,
     addTip,
@@ -180,7 +180,6 @@ function BoardScreen() {
     origin,
     over,
     patchO,
-    pinMime,
     pinch,
     pinchFn,
     push,
@@ -240,13 +239,13 @@ function BoardScreen() {
         accent={st.accent}
         variant={st.headerStyle}
         topInset={ins.top}
-        onBack={() => router.replace("/")}
+        onBack={() => router.replace(board?.parentPublicId ? (`/task/${board.parentPublicId}` as any) : "/")}
         onSettings={() => router.push("/settings?from=whiteboards" as any)}
         right={
           board ? (
             <CollabBar
               boardId={board._id}
-              publicId={board.publicId}
+              publicId={board.parentPublicId ?? board.publicId}
               ownerId={board.ownerId}
               role={board.role}
               editing={selO?.kind}
@@ -278,15 +277,8 @@ function BoardScreen() {
             addText,
             addTip,
             addCode,
-            addPin,
             openEmoji: () => setEmojiPicker(true),
-            openWidgets: () => setWidgetPicker(true),
-            recordAudio: () => setRecorderOpen(true),
-            recordVideo,
-            pickPin: (mime: string) => {
-              pinMime.current = mime;
-              setTool("pin");
-            },
+            openPin: () => setPinOpen(true),
             setZoom,
             setColor,
             setWidth: (width: number) => setCfg({ ...cfg, [tool]: { ...c, width } }),
@@ -313,6 +305,12 @@ function BoardScreen() {
         widgets={[widgetPicker, setWidgetPicker]}
         emoji={[emojiPicker, setEmojiPicker]}
         link={[linkPrompt, setLinkPrompt]}
+        pin={[pinOpen, setPinOpen]}
+        taskPicker={[taskPickerOpen, setTaskPickerOpen]}
+        taskBoardId={board?.parentId}
+        pickFiles={pickFiles}
+        capture={capture}
+        addTaskLink={addTaskLink}
         pinAsset={pinAsset}
         place={place}
         mid={mid}

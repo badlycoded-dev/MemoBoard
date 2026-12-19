@@ -24,6 +24,38 @@ export function PinShape({ o }: { o: WbItem }) {
       </>
     );
   }
+  if (o.kind === "task") {
+    // a link to a task of the task board: shows its current title and whether it is done
+    const done = o.taskStatus === "done",
+      gone = o.taskStatus === "gone",
+      my = b.y + b.h / 2,
+      max = Math.max(6, Math.floor((b.w - 120) / 7)),
+      title: string = gone ? "Task removed" : (o.taskTitle ?? o.text ?? "Task");
+    return (
+      <>
+        <Rect
+          x={b.x}
+          y={b.y}
+          width={b.w}
+          height={b.h}
+          rx={b.h / 2}
+          fill={done ? "#E7F6EC" : "#F2F4F7"}
+          stroke={done ? "#2DA44E" : "#D0D5DD"}
+        />
+        <SIcon
+          name={done ? "check-circle" : "format-list-checks"}
+          x={b.x + 18}
+          y={my + 7}
+          size={20}
+          fill={done ? "#2DA44E" : "#2848E0"}
+        />
+        <SText x={b.x + 42} y={my + 5} fontSize={13} fill={gone ? "#98A2B3" : "#344054"}>
+          {title.length > max ? title.slice(0, max - 1) + "…" : title}
+        </SText>
+        <ActionStrip o={o} b={b} />
+      </>
+    );
+  }
   if (o.kind === "link") {
     const chip = isChip(o);
     const my = chip ? b.y + b.h / 2 : b.y + 14;

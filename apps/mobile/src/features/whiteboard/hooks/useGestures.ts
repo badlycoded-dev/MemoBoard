@@ -19,7 +19,6 @@ type Set<T> = Dispatch<SetStateAction<T>>;
 export type GestureCtx = {
   W: (p: Pt) => Pt;
   addCode: () => void;
-  addPin: (mime?: string) => Promise<void>;
   addS: (a: Record<string, unknown>) => Promise<unknown>;
   addText: () => void;
   addTip: () => void;
@@ -40,7 +39,6 @@ export type GestureCtx = {
   origin: Ref<Pt>;
   over: Record<string, Partial<WbItem>>;
   patchO: (a: { id: string; patch: Record<string, unknown> }) => Promise<unknown>;
-  pinMime: Ref<string>;
   pinch: Ref<unknown>;
   pinchFn: (touches: Touch[]) => void;
   push: (entry: HistoryEntry) => void;

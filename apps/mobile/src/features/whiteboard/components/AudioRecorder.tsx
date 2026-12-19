@@ -9,6 +9,7 @@ import {
 import { useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 import { isWeb } from "@/services/platform";
+import { allowPlayback } from "@/services/audio";
 
 const clock = (ms: number) => {
   const s = Math.floor(ms / 1000);
@@ -54,7 +55,7 @@ export function AudioRecorder({ visible, onClose, onDone }: Props) {
   };
   const stop = async () => {
     await recorder.stop();
-    await setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+    await allowPlayback();
     setTaken(!!recorder.uri);
   };
   const close = async () => {

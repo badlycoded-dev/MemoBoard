@@ -16,12 +16,15 @@ export function MarkdownEditor({
   value,
   onChange,
   upload,
+  variant,
   dark = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   upload: (a: DocumentPicker.DocumentPickerAsset) => Promise<string>;
   dark?: boolean;
+  /** Look of the preview tab (the notebook uses "notebook"). */
+  variant?: "plain" | "notebook";
 }) {
   const p = mdPalette(dark);
   const [tab, setTab] = useState<"write" | "preview">("write");
@@ -106,6 +109,14 @@ export function MarkdownEditor({
         return line("> ");
       case "table":
         return put(snippet[k]);
+      case "eye-off-outline":
+        return wrap("||", "||", "spoiler");
+      case "chevron-down-box-outline":
+        return put("\n:::spoiler Title\nHidden text\n:::\n", 5);
+      case "message-alert-outline":
+        return put("\n> [!NOTE] Title\n> Text\n", 1);
+      case "marker":
+        return wrap("==", "==", "highlight");
       case "play-box-outline":
         return put(snippet[k], 5);
       case "paperclip":
@@ -125,6 +136,10 @@ export function MarkdownEditor({
     "format-list-bulleted",
     "checkbox-marked-outline",
     "format-quote-close",
+    "message-alert-outline",
+    "marker",
+    "eye-off-outline",
+    "chevron-down-box-outline",
     "table",
     "play-box-outline",
     "paperclip",
@@ -170,17 +185,31 @@ export function MarkdownEditor({
       </View>
       {tab === "write" ? (
         <>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ borderBottomWidth: 1, borderBottomColor: p.border }}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              borderBottomWidth: 1,
+              borderBottomColor: p.border,
+            }}
           >
-            {tools.map((icon) => (
-              <Pressable key={icon} onPress={() => run(icon)} style={{ padding: 8 }}>
-                <MaterialCommunityIcons name={icon} size={20} color={p.muted} />
-              </Pressable>
-            ))}
-          </ScrollView>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }}>
+              {tools.map((icon) => (
+                <Pressable key={icon} onPress={() => run(icon)} style={{ padding: 8 }}>
+                  <MaterialCommunityIcons name={icon} size={20} color={p.muted} />
+                </Pressable>
+              ))}
+            </ScrollView>
+            {/* Speech-to-text will be added later (it needs a connection); the button is only a placeholder. */}
+            <Pressable
+              disabled
+              accessibilityLabel="Speech to text (coming soon)"
+              accessibilityState={{ disabled: true }}
+              style={{ padding: 8, opacity: 0.35 }}
+            >
+              <MaterialCommunityIcons name="microphone-outline" size={20} color={p.muted} />
+            </Pressable>
+          </View>
           <TextInput
             multiline
             value={value}
@@ -200,7 +229,7 @@ export function MarkdownEditor({
         </>
       ) : (
         <View style={{ padding: 14, minHeight: 220 }}>
-          <Markdown src={value} dark={dark} onChange={onChange} />
+          <Markdown src={value} dark={dark} variant={variant} onChange={onChange} />
         </View>
       )}
     </View>

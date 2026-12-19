@@ -20,11 +20,11 @@ export const TYPE_META: Record<
     hint: "Columns, claims, logs",
   },
   note: {
-    label: "Note",
-    plural: "Notes",
+    label: "Notebook",
+    plural: "Notebooks",
     icon: "text-box-edit-outline",
     color: "#86EFAC",
-    hint: "Markdown pages",
+    hint: "Several markdown pages",
   },
 };
 export const typeOf = (b: { type?: string }): BoardType => (b.type as BoardType) ?? "whiteboard";

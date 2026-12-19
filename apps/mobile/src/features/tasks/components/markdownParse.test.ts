@@ -54,3 +54,22 @@ describe("mediaKind", () => {
     expect(mediaKind("photo", "https://h/a.png")).toBe("image");
   });
 });
+
+describe("callouts and spoilers", () => {
+  it("turns > [!TIP] quotes into callouts (INFO is NOTE, CAUTION is DANGER)", () => {
+    expect(parse("> [!TIP] Hint\n> try this\n> and this")).toEqual([
+      { t: "callout", kind: "TIP", title: "Hint", text: "try this\nand this" },
+    ]);
+    expect(parse("> [!info]\n> x")[0]).toMatchObject({ t: "callout", kind: "NOTE", title: "" });
+    expect(parse("> [!CAUTION]\n> x")[0]).toMatchObject({ kind: "DANGER" });
+  });
+  it("keeps ordinary quotes as quotes", () => {
+    expect(parse("> just a quote")).toEqual([{ t: "quote", text: "just a quote" }]);
+  });
+  it("reads :::spoiler blocks up to the closing :::", () => {
+    expect(parse(":::spoiler The ending\nHe was the butler.\n\nReally.\n:::\nAfter")).toEqual([
+      { t: "spoiler", title: "The ending", text: "He was the butler.\n\nReally." },
+      { t: "p", text: "After" },
+    ]);
+  });
+});

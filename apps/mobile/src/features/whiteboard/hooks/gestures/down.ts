@@ -17,7 +17,6 @@ export function gestureDown({ ctx, tools }: GestureEnv, sp: Pt) {
   if (["pen", "marker", "wood"].includes(tool)) live.current = { k: "draw", pts: [p.x, p.y] };
   else if (tool === "text" || tool === "tip" || tool === "code")
     dropAt(tool === "text" ? ctx.addText : tool === "tip" ? ctx.addTip : ctx.addCode, p);
-  else if (tool === "pin") dropAt(() => ctx.addPin(ctx.pinMime.current), p);
   else if (tool === "emoji") {
     ctx.emojiAt.current = p;
     ctx.setEmojiPicker(true);

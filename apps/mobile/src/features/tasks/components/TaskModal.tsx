@@ -111,9 +111,9 @@ export function TaskModal({
     muted = th.dark ? "#8D96A0" : "#59636E",
     line = th.dark ? "#30363D" : "#D1D9E0";
   const imp = IMPORTANCE[d.importance];
-  const upload = async (a: { uri: string; mimeType?: string }) => {
+  const upload = async (a: { uri: string; name?: string; mimeType?: string }) => {
     const blob = await (await fetch(a.uri)).blob();
-    return (await urlOf({ storageId: await uploadFile(blob, a.mimeType) })) as string;
+    return (await urlOf({ storageId: await uploadFile(blob, a.mimeType, a.name) })) as string;
   };
   const card = {
     backgroundColor: panel,

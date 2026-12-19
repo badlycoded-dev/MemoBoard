@@ -7,9 +7,12 @@ type Ctx = QueryCtx | MutationCtx;
 // boards.access: 0 admin, 1 suspended, 2 private, 3 link, 4 public
 
 export type Role = "owner" | "editor" | "viewer";
-export async function roleOf(ctx: Ctx, b: Doc<"boards"> | null): Promise<Role | null> {
+/** The board whose people and access rules apply: the parent for an attached whiteboard, else the board itself. */
+const ruler = async (ctx: Ctx, b: Doc<"boards">) => (b.parentId ? ((await ctx.db.get(b.parentId)) ?? b) : b);
+export async function roleOf(ctx: Ctx, board: Doc<"boards"> | null): Promise<Role | null> {
   const uid = await getAuthUserId(ctx);
-  if (!b || !uid) return null;
+  if (!board || !uid) return null;
+  const b = await ruler(ctx, board);
   if (b.ownerId === uid) return "owner";
   const m = await ctx.db
     .query("board_members")
@@ -19,11 +22,11 @@ export async function roleOf(ctx: Ctx, b: Doc<"boards"> | null): Promise<Role | 
 }
 /** Owner or member always; everyone else only when the board is link-shared or public. */
 export async function canView(ctx: Ctx, b: Doc<"boards"> | null): Promise<boolean> {
-  return !!b && ((await roleOf(ctx, b)) !== null || b.access >= 3);
+  return !!b && ((await roleOf(ctx, b)) !== null || (await ruler(ctx, b)).access >= 3);
 }
 /** Owner or editor. Viewers and non-members are read-only; suspended boards are read-only for all. */
 export async function canEdit(ctx: Ctx, b: Doc<"boards"> | null): Promise<boolean> {
-  if (!b || b.access === 1) return false;
+  if (!b || (await ruler(ctx, b)).access === 1) return false;
   const r = await roleOf(ctx, b);
   return r === "owner" || r === "editor";
 }

@@ -26,7 +26,7 @@ export type MenuEnv = {
   cols: TaskColumn[];
   setSheet: Dispatch<SetStateAction<Sheet>>;
   setPrompt: Dispatch<SetStateAction<PromptState>>;
-  setOpenId: Dispatch<SetStateAction<string | null>>;
+  setOpenId: (id: string | null) => void;
 };
 
 /** Opens the action sheet of one task (edit, claim, move, trash, ...). */

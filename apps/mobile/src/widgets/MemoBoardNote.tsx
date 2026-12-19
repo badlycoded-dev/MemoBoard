@@ -35,6 +35,6 @@ const MemoBoardNote = (props: MemoBoardNoteProps) => {
 };
 
 export default createWidget("MemoBoardNote", MemoBoardNote, {
-  title: "MemoBoard note",
+  title: "MemoBoard notebook",
   lines: ["Open MemoBoard → Settings → Widgets to choose what to show."],
 } as MemoBoardNoteProps);

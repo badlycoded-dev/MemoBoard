@@ -22,7 +22,7 @@ function Picker({
   if (!boards.length)
     return (
       <Text style={{ color: T.text, opacity: 0.6 }}>
-        You have no {kind === "note" ? "notes" : "task boards"} yet.
+        You have no {kind === "note" ? "notebooks" : "task boards"} yet.
       </Text>
     );
   return (
@@ -65,12 +65,13 @@ function Body() {
     <>
       <Text style={{ color: T.text, marginBottom: 6 }}>
         Add MemoBoard widgets to your Android home screen: touch and hold an empty spot, choose Widgets, then
-        MemoBoard. Pick below what the Note and Tasks widgets show. The Boards widget lists all your boards.
+        MemoBoard. Pick below what the Notebook and Tasks widgets show. The Boards widget lists all your
+        boards.
       </Text>
       <Text style={{ color: T.text, opacity: 0.6, marginBottom: 6 }}>
         Widgets update whenever MemoBoard is open; between runs they show the last data they received.
       </Text>
-      <Heading text="Note widget shows" />
+      <Heading text="Notebook widget shows (first page)" />
       <Picker kind="note" value={st.widgetNoteId} onPick={(widgetNoteId) => setSettings({ widgetNoteId })} />
       <Heading text="Tasks widget shows" />
       <Picker kind="task" value={st.widgetTaskId} onPick={(widgetTaskId) => setSettings({ widgetTaskId })} />

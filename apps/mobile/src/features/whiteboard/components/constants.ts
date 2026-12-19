@@ -58,11 +58,12 @@ export const isDraw = (t: Tool) => DRAW_TOOLS.some((d) => d[0] === t),
   isObj = (t: Tool) => OBJECT_TOOLS.some((d) => d[0] === t);
 
 /** File types offered by the pin toolbar: [key, icon, label, picker mime filter]. */
-export const PIN_TYPES: [string, IconName, string, string][] = [
-  ["image", "image-outline", "Image", "image/*"],
-  ["video", "video-outline", "Video", "video/*"],
-  ["audio", "music-note-outline", "Audio", "audio/*"],
-  ["text", "file-document-outline", "Text file", "text/*"],
-  ["link", "link-variant", "Link", "link"],
-  ["file", "paperclip", "Any file", "*/*"],
+/** What the attach modal offers; `pickFiles(kind)` / `capture(kind)` do the work. */
+export type PinKind = "image" | "audio" | "video" | "text" | "file";
+export const PIN_KINDS: { kind: PinKind; icon: IconName; name: string; hint: string }[] = [
+  { kind: "image", icon: "image-outline", name: "Image", hint: "Photo or picture" },
+  { kind: "audio", icon: "music-note-outline", name: "Audio", hint: "Record or choose" },
+  { kind: "video", icon: "video-outline", name: "Video", hint: "Record or choose" },
+  { kind: "text", icon: "file-document-outline", name: "Text file", hint: "txt, md, code, json…" },
+  { kind: "file", icon: "paperclip", name: "Other file", hint: "Any file" },
 ];
